@@ -1,88 +1,177 @@
+@import './tokens.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
-  :root {
-    --background: 240 14% 96%;
-    --foreground: 240 3% 12%;
-
-    --card: 0 0% 100%;
-    --card-foreground: 240 3% 12%;
-
-    --popover: 0 0% 100%;
-    --popover-foreground: 240 3% 12%;
-
-    --primary: 210 100% 45%;
-    --primary-foreground: 0 0% 100%;
-
-    --secondary: 240 12% 94%;
-    --secondary-foreground: 240 3% 12%;
-
-    --muted: 240 11% 92%;
-    --muted-foreground: 240 2% 44%;
-
-    --accent: 210 100% 45%;
-    --accent-foreground: 0 0% 100%;
-
-    --destructive: 354 100% 42%;
-    --destructive-foreground: 0 0% 100%;
-
-    --warning: 27 100% 35%;
-    --warning-foreground: 0 0% 100%;
-
-    --success: 135 59% 34%;
-    --success-foreground: 0 0% 100%;
-
-    --border: 240 6% 87%;
-    --input: 240 6% 84%;
-    --ring: 210 100% 45%;
-
-    --radius: 0.75rem;
+  * {
+    border-color: var(--color-hairline);
   }
 
-  * {
-    @apply border-border;
+  html {
+    scroll-behavior: smooth;
   }
 
   body {
-    @apply bg-background text-foreground font-sans antialiased;
+    background-color: var(--color-canvas);
+    color: var(--color-ink-primary);
+    font-family: var(--font-heading);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    letter-spacing: -0.011em;
     min-height: 100vh;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  select:focus-visible,
+  input:focus-visible,
+  [role='tab']:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .specimen-plate {
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-hairline);
+    border-radius: var(--radius-surface);
+  }
+
+  .zurich-nav {
+    background-color: var(--color-surface);
+    border-bottom: 1px solid var(--color-hairline);
+  }
+
+  .zurich-subnav {
+    background-color: var(--color-surface-recessed);
+    border-bottom: 1px solid var(--color-hairline);
+  }
+
+  .zurich-tab {
+    position: relative;
+    color: var(--color-ink-muted);
+    transition: color var(--duration-fast) var(--ease-studio);
+  }
+
+  .zurich-tab:hover {
+    color: var(--color-ink-primary);
+  }
+
+  .zurich-tab::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background-color: transparent;
+    transition: background-color var(--duration-fast) var(--ease-studio);
+  }
+
+  .zurich-tab[data-active='true'],
+  .zurich-tab[aria-selected='true'] {
+    color: var(--color-ink-primary);
+  }
+
+  .zurich-tab[data-active='true']::after,
+  .zurich-tab[aria-selected='true']::after {
+    background-color: var(--color-accent);
+  }
+
+  .zurich-btn-primary {
+    background-color: var(--color-accent);
+    color: var(--color-accent-foreground);
+    border-radius: var(--radius-control);
+    transition:
+      background-color var(--duration-fast) var(--ease-studio),
+      opacity var(--duration-fast) var(--ease-studio);
+  }
+
+  .zurich-btn-primary:hover:not(:disabled) {
+    background-color: var(--color-accent-hover);
+  }
+
+  .zurich-btn-primary:active:not(:disabled) {
+    opacity: 0.92;
+  }
+
+  .zurich-btn-primary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .zurich-btn-secondary {
+    background-color: var(--color-surface);
+    color: var(--color-ink-primary);
+    border: 1px solid var(--color-hairline-strong);
+    border-radius: var(--radius-control);
+    transition:
+      background-color var(--duration-fast) var(--ease-studio),
+      border-color var(--duration-fast) var(--ease-studio),
+      color var(--duration-fast) var(--ease-studio);
+  }
+
+  .zurich-btn-secondary:hover:not(:disabled) {
+    background-color: var(--color-surface-recessed);
+    border-color: var(--color-ink-muted);
+  }
+
+  .zurich-btn-secondary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .zurich-btn-recessed {
+    background-color: var(--color-surface-recessed);
+    color: var(--color-ink-secondary);
+    border: 1px solid transparent;
+    border-radius: var(--radius-control);
+    transition:
+      background-color var(--duration-fast) var(--ease-studio),
+      color var(--duration-fast) var(--ease-studio),
+      border-color var(--duration-fast) var(--ease-studio);
+  }
+
+  .zurich-btn-recessed:hover:not(:disabled) {
+    background-color: var(--color-surface-hover);
+    color: var(--color-ink-primary);
+  }
+
+  .zurich-btn-recessed[data-active='true'] {
+    background-color: var(--color-ink-primary);
+    color: var(--color-surface);
+  }
+
+  .zurich-field {
+    background-color: var(--color-surface-recessed);
+    color: var(--color-ink-primary);
+    border: 1px solid var(--color-hairline);
+    border-radius: var(--radius-control);
+    transition:
+      background-color var(--duration-fast) var(--ease-studio),
+      border-color var(--duration-fast) var(--ease-studio);
+  }
+
+  .zurich-field:focus {
+    background-color: var(--color-surface);
+    border-color: var(--color-accent);
+    outline: none;
+  }
+
+  .zurich-icon-box {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    flex-shrink: 0;
   }
 }
 
 @layer utilities {
-  .apple-card {
-    @apply relative overflow-hidden rounded-[20px] bg-card;
-    border: 1px solid rgba(0, 0, 0, 0.06);
-    box-shadow:
-      0 1px 2px rgba(0, 0, 0, 0.025),
-      0 10px 30px -12px rgba(0, 0, 0, 0.05);
-  }
-
-  .apple-segment {
-    @apply inline-flex items-center p-[3px] rounded-full bg-[#e8e8ed]/90;
-  }
-
-  .apple-segment-btn {
-    @apply px-3 py-1 rounded-full text-xs font-medium text-[#6e6e73] transition-all duration-150;
-  }
-
-  .apple-segment-btn[data-active='true'] {
-    @apply bg-white text-[#1d1d1f];
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1), 0 1px 1px rgba(0, 0, 0, 0.05);
-  }
-
-  .apple-nav {
-    background: rgba(255, 255, 255, 0.78);
-    backdrop-filter: saturate(180%) blur(20px);
-    -webkit-backdrop-filter: saturate(180%) blur(20px);
-    border-bottom: 1px solid rgba(0, 0, 0, 0.08);
-  }
-
   .tabular-nums {
     font-variant-numeric: tabular-nums;
   }

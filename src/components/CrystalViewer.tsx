@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { CrystalStructure } from '@/core/types';
 import { getLatticeMatrixAngstrom } from '@/core/kpath';
 import { getElementSSSP } from '@/core/sssp';
+import { getCrystalThemeTokens } from '@/lib/designTokens';
 
 interface CrystalViewerProps {
   structure: CrystalStructure;
@@ -21,9 +22,11 @@ interface AtomRender {
 function UnitCellWireframe({
   matrix,
   scale,
+  wireColor,
 }: {
   matrix: [[number, number, number], [number, number, number], [number, number, number]];
   scale: number;
+  wireColor: string;
 }) {
   const lineGeometry = useMemo(() => {
     const [a1, a2, a3] = matrix;
@@ -64,7 +67,7 @@ function UnitCellWireframe({
 
   return (
     <lineSegments geometry={lineGeometry}>
-      <lineBasicMaterial color="#0284c7" opacity={0.5} transparent />
+      <lineBasicMaterial color={wireColor} opacity={0.55} transparent />
     </lineSegments>
   );
 }
@@ -72,9 +75,11 @@ function UnitCellWireframe({
 function BondCylinder({
   start,
   end,
+  bondColor,
 }: {
   start: [number, number, number];
   end: [number, number, number];
+  bondColor: string;
 }) {
   const { midPoint, quaternion, length } = useMemo(() => {
     const vStart = new THREE.Vector3(...start);
@@ -96,7 +101,7 @@ function BondCylinder({
   return (
     <mesh position={midPoint} quaternion={quaternion}>
       <cylinderGeometry args={[0.045, 0.045, length, 10]} />
-      <meshStandardMaterial color="#94a3b8" metalness={0.3} roughness={0.55} />
+      <meshStandardMaterial color={bondColor} metalness={0.25} roughness={0.55} />
     </mesh>
   );
 }
@@ -111,6 +116,7 @@ function CrystalScene({
   autoRotate: boolean;
 }) {
   const groupRef = useRef<THREE.Group>(null);
+  const theme = useMemo(() => getCrystalThemeTokens(), []);
 
   useFrame((_, delta) => {
     if (autoRotate && groupRef.current) {
@@ -207,7 +213,7 @@ function CrystalScene({
   return (
     <group ref={groupRef}>
       <group position={center}>
-        <UnitCellWireframe matrix={matrix} scale={scale} />
+        <UnitCellWireframe matrix={matrix} scale={scale} wireColor={theme.cellWireframe} />
         {atoms.map((atom, idx) => (
           <mesh key={idx} position={atom.position}>
             <sphereGeometry args={[atom.radius, 28, 28]} />
@@ -215,7 +221,7 @@ function CrystalScene({
           </mesh>
         ))}
         {bonds.map((bond, idx) => (
-          <BondCylinder key={idx} start={bond.start} end={bond.end} />
+          <BondCylinder key={idx} start={bond.start} end={bond.end} bondColor={theme.bondColor} />
         ))}
       </group>
     </group>
@@ -227,7 +233,7 @@ export default function CrystalViewer({ structure }: CrystalViewerProps) {
   const [autoRotate, setAutoRotate] = useState(true);
 
   return (
-    <div className="relative w-full h-64 sm:h-72 rounded-2xl border border-black/[0.06] bg-[#fbfbfd] overflow-hidden">
+    <div className="relative w-full h-64 sm:h-72 rounded-[var(--radius-surface)] border border-[var(--color-hairline)] bg-[var(--color-surface-recessed)] overflow-hidden">
       <Canvas>
         <PerspectiveCamera makeDefault position={[4.2, 3.2, 4.2]} fov={40} />
         <OrbitControls enablePan enableZoom enableRotate />
@@ -237,39 +243,39 @@ export default function CrystalViewer({ structure }: CrystalViewerProps) {
         <CrystalScene structure={structure} supercell={supercell} autoRotate={autoRotate} />
       </Canvas>
 
-      {/* Top-right controls */}
+      {/* Top-right controls (solid architectural plates, zero glassmorphism) */}
       <div className="absolute top-3 right-3 flex items-center gap-1.5">
         <button
           type="button"
-          className="h-7 px-3 rounded-full text-[11px] font-medium bg-white/90 backdrop-blur-md border border-black/[0.08] text-[#1d1d1f] hover:bg-white shadow-sm transition-colors"
+          className="zurich-btn-secondary h-7 px-2.5 text-[11px] font-medium tabular-nums"
           onClick={() => setSupercell((s) => !s)}
         >
           {supercell ? (structure.is2D ? '2×2×1 Slab' : '2×2×2 Cell') : '1×1×1 Cell'}
         </button>
         <button
           type="button"
-          className="h-7 px-3 rounded-full text-[11px] font-medium bg-white/90 backdrop-blur-md border border-black/[0.08] text-[#6e6e73] hover:text-[#1d1d1f] hover:bg-white shadow-sm transition-colors"
+          className="zurich-btn-secondary h-7 px-2.5 text-[11px] font-medium text-[var(--color-ink-secondary)] hover:text-[var(--color-ink-primary)]"
           onClick={() => setAutoRotate((r) => !r)}
         >
           {autoRotate ? 'Pause' : 'Rotate'}
         </button>
       </div>
 
-      {/* Bottom-left element legend */}
-      <div className="absolute bottom-3 left-3 flex flex-wrap items-center gap-2 bg-white/90 backdrop-blur-md px-3 py-1 rounded-full border border-black/[0.08] shadow-sm">
+      {/* Bottom-left element legend (clean spacing, zero decorative border-l or blur) */}
+      <div className="absolute bottom-3 left-3 flex flex-wrap items-center gap-3 bg-[var(--color-surface)] px-3 py-1.5 rounded-[var(--radius-control)] border border-[var(--color-hairline)]">
         {structure.elements.map((el) => {
           const info = getElementSSSP(el);
           return (
-            <span key={el} className="inline-flex items-center gap-1.5 text-[11px] font-mono text-[#1d1d1f]">
+            <span key={el} className="inline-flex items-center gap-1.5 text-[11px] font-mono text-[var(--color-ink-primary)]">
               <span
-                className="h-2.5 w-2.5 rounded-full"
+                className="h-2.5 w-2.5 rounded-[1px]"
                 style={{ backgroundColor: info.color }}
               />
               {el}
             </span>
           );
         })}
-        <span className="text-[11px] text-[#86868b] border-l border-black/[0.08] pl-2">
+        <span className="text-[11px] font-mono text-[var(--color-ink-muted)]">
           {structure.spaceGroup}
         </span>
       </div>

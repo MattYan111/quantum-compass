@@ -1,0 +1,78 @@
+{
+  "project": "Quantum Compass",
+  "direction": "Zürich Specimen — Swiss modernist scientific catalog with cool alabaster mineral canvas, crisp white specimen plates, 2px architectural corners, and Laser Ruby calibration accent.",
+  "color": {
+    "canvas": "#EAECEF",
+    "surface": "#FFFFFF",
+    "surfaceRecessed": "#F4F5F7",
+    "surfaceHover": "#E2E5EA",
+    "inkPrimary": "#131517",
+    "inkSecondary": "#4F555E",
+    "inkMuted": "#7E8590",
+    "hairline": "rgba(19, 21, 23, 0.10)",
+    "hairlineStrong": "rgba(19, 21, 23, 0.22)",
+    "accent": "#A61C3C",
+    "accentHover": "#8C1632",
+    "accentSoft": "rgba(166, 28, 60, 0.08)",
+    "accentForeground": "#FFFFFF",
+    "semantic": {
+      "success": "#1E6B47",
+      "successSoft": "#EAF4EE",
+      "warning": "#8A5A00",
+      "warningSoft": "#FBF4E4",
+      "danger": "#A61C3C",
+      "dangerSoft": "#FAECEF"
+    },
+    "plot": {
+      "bandPrimary": "#131517",
+      "bandSecondary": "#5C6470",
+      "dosPrimary": "#A61C3C",
+      "dosFill": "rgba(166, 28, 60, 0.10)",
+      "spinDownFill": "rgba(92, 100, 112, 0.12)",
+      "fermiLine": "#A61C3C",
+      "grid": "#EDF0F3",
+      "axis": "#C5CAD2"
+    }
+  },
+  "typography": {
+    "headingFamily": "\"Helvetica Neue\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"Noto Sans SC\", \"PingFang SC\", sans-serif",
+    "bodyFamily": "\"Times New Roman\", \"Noto Serif CJK SC\", \"Source Han Serif SC\", \"Noto Serif SC\", \"Songti SC\", serif",
+    "monoFamily": "ui-monospace, \"SF Mono\", \"JetBrains Mono\", Menlo, Consolas, monospace",
+    "pptHeadingLatin": "Helvetica Neue",
+    "pptHeadingEA": "Noto Sans CJK SC",
+    "pptBodyLatin": "Times New Roman",
+    "pptBodyEA": "Noto Serif CJK SC",
+    "numericFeatures": "tabular-nums",
+    "scale": {
+      "display": { "size": "44px", "lineHeight": 1.08, "weight": 700, "tracking": "-0.03em" },
+      "h1":      { "size": "28px", "lineHeight": 1.20, "weight": 600, "tracking": "-0.025em" },
+      "h2":      { "size": "20px", "lineHeight": 1.28, "weight": 600, "tracking": "-0.02em" },
+      "h3":      { "size": "15px", "lineHeight": 1.40, "weight": 600, "tracking": "-0.01em" },
+      "body":    { "size": "15px", "lineHeight": 1.72, "weight": 400, "tracking": "0em" },
+      "caption": { "size": "12px", "lineHeight": 1.55, "weight": 400, "tracking": "0em" }
+    }
+  },
+  "spacing": {
+    "baseUnit": "4px",
+    "containerReading": "680px",
+    "containerWide": "1280px",
+    "sectionGap": "32px"
+  },
+  "shape": {
+    "radiusControl": "2px",
+    "radiusSurface": "2px",
+    "radiusModal": "4px",
+    "elevationPolicy": "tonal-surface-only"
+  },
+  "motion": {
+    "durationFast": "150ms",
+    "easing": "cubic-bezier(0.2, 0, 0, 1)"
+  },
+  "imagery": {
+    "style": "No photography; real 3D crystallographic lattices (Three.js) and verified QE v7.6 Band Structure + DOS scientific plots (Plotly) serve as primary visual carriers.",
+    "ratios": { "webHero": "16:10", "slide": "16:9", "socialPost": "3:4" },
+    "iconLibrary": "Lucide",
+    "iconStroke": "1.5px",
+    "iconBox": "24px"
+  }
+}

@@ -20,7 +20,7 @@ export function GlossaryTerm({ id, children, className }: GlossaryTermProps) {
         <span
           tabIndex={0}
           className={cn(
-            'inline-flex items-center cursor-help border-b border-dotted border-black/25 hover:border-[#0071e3] hover:text-[#1d1d1f] transition-colors',
+            'inline-flex items-center cursor-help border-b border-dotted border-[var(--color-hairline-strong)] hover:border-[var(--color-accent)] hover:text-[var(--color-ink-primary)] transition-colors duration-150',
             className
           )}
         >
@@ -29,12 +29,16 @@ export function GlossaryTerm({ id, children, className }: GlossaryTermProps) {
       </TooltipTrigger>
       <TooltipContent
         side="top"
-        className="max-w-xs p-3.5 space-y-1.5 rounded-2xl bg-white/95 backdrop-blur-xl border border-black/[0.08] text-[#1d1d1f] shadow-lg"
+        className="max-w-xs p-4 space-y-2 rounded-[var(--radius-modal)] bg-[var(--color-surface)] border border-[var(--color-hairline-strong)] text-[var(--color-ink-primary)]"
       >
-        <p className="text-[12px] font-semibold text-[#1d1d1f]">{entry.term}</p>
-        <p className="text-[12px] text-[#6e6e73] leading-relaxed">{entry.short}</p>
-        <p className="text-[11px] text-[#6e6e73] leading-relaxed border-t border-black/[0.06] pt-1.5">
-          <span className="font-medium text-[#0071e3]">Why it matters: </span>
+        <p className="text-[13px] font-semibold tracking-[-0.01em] text-[var(--color-ink-primary)]">
+          {entry.term}
+        </p>
+        <p className="font-serif text-[13px] text-[var(--color-ink-secondary)] leading-[1.6]">
+          {entry.short}
+        </p>
+        <p className="font-serif text-[12px] text-[var(--color-ink-secondary)] leading-[1.55] border-t border-[var(--color-hairline)] pt-2">
+          <span className="font-sans font-semibold text-[var(--color-accent)]">Why it matters: </span>
           {entry.whyItMatters}
         </p>
       </TooltipContent>

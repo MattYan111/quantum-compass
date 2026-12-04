@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Check, Copy, Download } from 'lucide-react';
 import { GeneratedBundle } from '@/core/types';
 import { scienceEngine } from '@/services/engine';
-import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 
 interface GenerateStepProps {
@@ -17,15 +16,18 @@ export function GenerateStep({ bundle }: GenerateStepProps) {
 
   if (!bundle) {
     return (
-      <section className="apple-card p-6 space-y-4">
-        <div>
-          <span className="text-[11px] font-medium text-[#86868b] tracking-[0.04em] uppercase">Step 3</span>
-          <h2 className="text-[20px] font-semibold tracking-[-0.022em] text-[#1d1d1f] leading-tight mt-0.5">
-            Input Files
-          </h2>
-        </div>
-        <div className="py-10 text-center text-[13px] text-[#86868b] rounded-2xl bg-[#f5f5f7]">
-          Click <span className="text-[#1d1d1f] font-medium">Generate QE Input Files</span> to create your runnable bundle.
+      <section className="specimen-plate p-6 space-y-4">
+        <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-[var(--color-ink-primary)] leading-tight">
+          Input Files
+        </h2>
+        <div className="py-10 px-6 text-center rounded-[var(--radius-control)] bg-[var(--color-surface-recessed)]">
+          <p className="font-serif text-[14px] text-[var(--color-ink-secondary)]">
+            Click{' '}
+            <span className="font-sans font-semibold text-[var(--color-ink-primary)]">
+              Generate QE Input Files
+            </span>{' '}
+            to assemble your runnable Quantum ESPRESSO bundle.
+          </p>
         </div>
       </section>
     );
@@ -76,59 +78,63 @@ export function GenerateStep({ bundle }: GenerateStepProps) {
   };
 
   return (
-    <section className="apple-card p-6 space-y-4">
-      <div className="flex items-end justify-between gap-3 flex-wrap">
-        <div>
-          <span className="text-[11px] font-medium text-[#86868b] tracking-[0.04em] uppercase">Step 3</span>
-          <h2 className="text-[20px] font-semibold tracking-[-0.022em] text-[#1d1d1f] leading-tight mt-0.5">
-            Input Files
-          </h2>
-        </div>
+    <section className="specimen-plate p-6 space-y-5">
+      <div className="flex items-baseline justify-between gap-3 flex-wrap">
+        <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-[var(--color-ink-primary)] leading-tight">
+          Input Files
+        </h2>
 
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={handleCopy}
             title="Copy active file"
-            className="h-8 px-3 rounded-full border border-[#d2d2d7] bg-white hover:bg-[#f5f5f7] text-[12px] font-medium text-[#1d1d1f] inline-flex items-center gap-1.5 transition-colors"
+            className="zurich-btn-secondary h-8 px-3 text-[12px] font-medium inline-flex items-center gap-1.5"
           >
-            {copied ? <Check className="h-3.5 w-3.5 text-[#248a3d]" /> : <Copy className="h-3.5 w-3.5 text-[#6e6e73]" />}
+            {copied ? (
+              <Check className="h-3.5 w-3.5 text-[var(--color-success)]" strokeWidth={1.8} />
+            ) : (
+              <Copy className="h-3.5 w-3.5 text-[var(--color-ink-secondary)]" strokeWidth={1.5} />
+            )}
             {copied ? 'Copied' : 'Copy'}
           </button>
           <button
             type="button"
             onClick={handleDownloadSingle}
             title={`Download ${activeFile?.filename}`}
-            className="h-8 w-8 rounded-full border border-[#d2d2d7] bg-white hover:bg-[#f5f5f7] text-[#1d1d1f] inline-flex items-center justify-center transition-colors"
+            aria-label={`Download ${activeFile?.filename}`}
+            className="zurich-btn-secondary h-8 w-8 inline-flex items-center justify-center"
           >
-            <Download className="h-3.5 w-3.5 text-[#6e6e73]" />
+            <Download className="h-3.5 w-3.5 text-[var(--color-ink-secondary)]" strokeWidth={1.5} />
           </button>
           <button
             type="button"
             onClick={handleDownloadZip}
             disabled={zipping}
-            className="h-8 px-4 rounded-full bg-[#0071e3] hover:bg-[#0077ed] text-white text-[12px] font-medium transition-colors disabled:opacity-60"
+            className="zurich-btn-primary h-8 px-4 text-[12px] font-semibold"
           >
             {zipping ? 'Zipping…' : 'Download .zip'}
           </button>
         </div>
       </div>
 
-      {/* Clean File Tabs */}
-      <div className="flex flex-wrap gap-1.5">
+      {/* Crisp Architectural File Tabs */}
+      <div
+        role="tablist"
+        aria-label="Generated QE files"
+        className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-[var(--color-hairline)]"
+      >
         {bundle.files.map((file) => {
           const active = activeFile?.filename === file.filename;
           return (
             <button
               key={file.filename}
               type="button"
+              role="tab"
+              aria-selected={active}
+              data-active={active}
               onClick={() => setSelectedFile(file.filename)}
-              className={cn(
-                'px-3 py-1 rounded-full text-[12px] font-mono transition-colors',
-                active
-                  ? 'bg-[#1d1d1f] text-white font-medium'
-                  : 'bg-[#f5f5f7] text-[#6e6e73] hover:bg-[#e8e8ed] hover:text-[#1d1d1f]'
-              )}
+              className="zurich-tab pb-2 text-[12px] font-mono font-medium"
             >
               {file.filename}
             </button>
@@ -137,18 +143,18 @@ export function GenerateStep({ bundle }: GenerateStepProps) {
       </div>
 
       {activeFile && (
-        <pre className="rounded-2xl bg-[#f5f5f7] p-4 text-[12px] font-mono text-[#1d1d1f] overflow-x-auto max-h-60 overflow-y-auto leading-relaxed">
+        <pre className="rounded-[var(--radius-control)] bg-[var(--color-surface-recessed)] p-4 text-[12px] font-mono tabular-nums text-[var(--color-ink-primary)] overflow-x-auto max-h-64 overflow-y-auto leading-relaxed">
           {activeFile.content}
         </pre>
       )}
 
       {/* 1-Line Cluster Command */}
-      <div className="flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl bg-[#f5f5f7]">
-        <code className="text-[11px] font-mono text-[#1d1d1f] truncate">$ {runCmd}</code>
+      <div className="flex items-center justify-between gap-3 px-4 py-2.5 rounded-[var(--radius-control)] bg-[var(--color-surface-recessed)] border border-[var(--color-hairline)]">
+        <code className="text-[12px] font-mono text-[var(--color-ink-primary)] truncate">$ {runCmd}</code>
         <button
           type="button"
           onClick={handleCopyCmd}
-          className="text-[12px] font-medium text-[#0071e3] hover:underline shrink-0"
+          className="text-[12px] font-medium text-[var(--color-accent)] hover:underline underline-offset-4 shrink-0"
         >
           {copiedCmd ? 'Copied' : 'Copy'}
         </button>

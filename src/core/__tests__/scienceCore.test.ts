@@ -4,7 +4,15 @@ import { getHighSymmetryKPath, getLatticeMatrixAngstrom } from '../kpath';
 import { parseCIF, cleanElementSymbol } from '../cifParser';
 import { validateCalculationConfig, computeTotalValenceElectrons } from '../validator';
 import { generateQEBundle } from '../qeGenerator';
-import { parsePWOutput, parseBandsData, parseBandsOutTicks, parseDOSData, analyzeBandGap, parseQEOutputs } from '../qeParser';
+import {
+  classifyQEOutputFile,
+  parsePWOutput,
+  parseBandsData,
+  parseBandsOutTicks,
+  parseDOSData,
+  analyzeBandGap,
+  parseQEOutputs,
+} from '../qeParser';
 import { DEMO_DATASETS } from '../demos';
 import { computeAutoEnergyWindow, computeFullEnergyWindow } from '../plotRange';
 
@@ -372,4 +380,61 @@ high-symmetry point:  0.5000 0.0000 0.5000   x coordinate   1.0000
     expect(grFullLo).toBeLessThanOrEqual(-20); // covers full Graphene sigma bottom (~-19.6 eV)
     expect(grFullHi).toBeGreaterThanOrEqual(12);
   });
+
+  it('auto-classifies dropped QE output files accurately across all 5 slots', () => {
+    expect(classifyQEOutputFile('scf.out', 'Program PWSCF v.7.6\n! total energy = -22.84 Ry')).toBe('pwOutput');
+    expect(classifyQEOutputFile('bands_up.out', 'Program BANDS v.7.6\nhigh-symmetry point: 0 0 0 x coordinate 0.0')).toBe('bandsOut');
+    expect(classifyQEOutputFile('fe.bands_up.dat.gnu', '0.0000 -2.100\n0.5000 -1.500')).toBe('bandsData');
+    expect(classifyQEOutputFile('fe.bands_dn.dat.gnu', '0.0000 -0.800\n0.5000  0.400')).toBe('bandsDataDown');
+    expect(classifyQEOutputFile('fe.dos', '# E (eV) dosup(E) dosdw(E) Int dos(E) EFermi = 17.49 eV\n17.0 1.2 0.8 7.0')).toBe('dosData');
+    expect(classifyQEOutputFile('notes.md', 'hello world')).toBeNull();
+  });
+
+  it('merges spin-up and spin-down uploaded band files into bandData.bandsDown', () => {
+    const up = `0.0 -2.0\n0.5 -1.0\n1.0 -0.5\n\n0.0 1.5\n0.5 1.0\n1.0 1.8`;
+    const dn = `0.0 -1.0\n0.5  0.2\n1.0  0.9`;
+    const combined = parseQEOutputs({
+      pwOutput: `! total energy = -329.26 Ry\n the Fermi energy is 0.0 ev\n total magnetization = 2.12 Bohr mag/cell\n convergence has been achieved in 14 iterations`,
+      bandsData: up,
+      bandsDataDown: dn,
+    });
+    expect(combined.bandData?.bands).toHaveLength(2);
+    expect(combined.bandData?.bandsDown).toHaveLength(1);
+    expect(combined.bandData?.bandsDown?.[0]).toEqual([-1.0, 0.2, 0.9]);
+    // Spin-down band crosses Ef = 0 -> must detect metallic behavior
+    expect(combined.bandGap?.isMetal).toBe(true);
+  });
+
+  it('surfaces actionable diagnostics for common QE pw.x convergence and matrix errors', () => {
+    const failedPw = `
+      Program PWSCF v.7.6
+      c_bands:  3 eigenvalues not converged
+      convergence NOT achieved after 100 iterations: stopping
+      Error in routine cdiaghg (12):
+      S matrix not positive definite
+    `;
+    const parsed = parsePWOutput(failedPw);
+    expect(parsed.converged).toBe(false);
+    expect(parsed.warnings.some((w) => /mixing_beta/i.test(w))).toBe(true);
+    expect(parsed.warnings.some((w) => /S matrix not positive definite/i.test(w))).toBe(true);
+    expect(parsed.warnings.some((w) => /c_bands/i.test(w))).toBe(true);
+  });
+
+  it('includes valid Slurm batch script and Google Colab notebook in every generated bundle', () => {
+    const si = PRESET_STRUCTURES.si;
+    const bundle = generateQEBundle(si, buildDefaultConfig(si));
+    const slurm = bundle.files.find((f) => f.filename === 'submit_slurm.sh');
+    const colab = bundle.files.find((f) => f.filename === 'run_in_colab.ipynb');
+
+    expect(slurm).toBeDefined();
+    expect(slurm!.content).toContain('#SBATCH --job-name=qc_si');
+    expect(slurm!.content).toContain('bash ./run.sh');
+
+    expect(colab).toBeDefined();
+    const nb = JSON.parse(colab!.content);
+    expect(nb.nbformat).toBe(4);
+    expect(Array.isArray(nb.cells)).toBe(true);
+    expect(nb.cells.length).toBeGreaterThanOrEqual(4);
+  });
 });
+

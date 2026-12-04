@@ -47,47 +47,50 @@ export function StructureStep({
   );
 
   return (
-    <section className="apple-card p-6 space-y-5">
+    <section className="specimen-plate p-6 space-y-5">
       <div className="flex items-baseline justify-between gap-3">
-        <div>
-          <span className="text-[11px] font-medium text-[#86868b] tracking-[0.04em] uppercase">Step 1</span>
-          <h2 className="text-[20px] font-semibold tracking-[-0.022em] text-[#1d1d1f] leading-tight mt-0.5">
-            Structure
-          </h2>
-        </div>
-        <div className="flex items-center gap-2 text-[12px] text-[#6e6e73] tabular-nums">
-          <span className="font-semibold text-[#1d1d1f]">{structure.formula}</span>
-          <span>·</span>
+        <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-[var(--color-ink-primary)] leading-tight">
+          Structure
+        </h2>
+        <div className="flex items-center gap-3 text-[12px] text-[var(--color-ink-secondary)] tabular-nums">
+          <span className="font-semibold text-[var(--color-ink-primary)]">{structure.formula}</span>
           <span>ibrav {structure.ibrav}</span>
-          <span>·</span>
           <span>
             {structure.sites.length} atom{structure.sites.length > 1 ? 's' : ''}
           </span>
         </div>
       </div>
 
-      {/* macOS Segmented Switch */}
-      <div className="apple-segment w-full grid grid-cols-2">
+      {/* Crisp Underline Mode Switch */}
+      <div
+        role="tablist"
+        aria-label="Structure source"
+        className="flex items-center gap-6 border-b border-[var(--color-hairline)]"
+      >
         <button
           type="button"
+          role="tab"
+          aria-selected={tab === 'preset'}
           data-active={tab === 'preset'}
           onClick={() => setTab('preset')}
-          className="apple-segment-btn w-full py-1.5"
+          className="zurich-tab pb-2.5 text-[13px] font-medium"
         >
           Presets
         </button>
         <button
           type="button"
+          role="tab"
+          aria-selected={tab === 'cif'}
           data-active={tab === 'cif'}
           onClick={() => setTab('cif')}
-          className="apple-segment-btn w-full py-1.5"
+          className="zurich-tab pb-2.5 text-[13px] font-medium"
         >
           Import CIF
         </button>
       </div>
 
       {tab === 'preset' ? (
-        <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 max-h-44 overflow-y-auto pr-0.5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-48 overflow-y-auto pr-0.5">
           {PRESET_LIST.map((preset) => {
             const selected = structure.id === preset.id;
             return (
@@ -96,22 +99,29 @@ export function StructureStep({
                 type="button"
                 onClick={() => onStructureSelect(preset, [])}
                 className={cn(
-                  'px-3 py-2.5 rounded-xl text-left transition-all duration-150 border',
+                  'px-2.5 py-2 rounded-[var(--radius-control)] text-left transition-colors duration-150 border',
                   selected
-                    ? 'border-[#0071e3] bg-[#0071e3]/[0.05] ring-1 ring-[#0071e3]/20'
-                    : 'border-black/[0.06] bg-[#f5f5f7]/70 hover:bg-[#f5f5f7] hover:border-black/[0.12]'
+                    ? 'border-[var(--color-accent)] bg-[var(--color-accent-soft)]'
+                    : 'border-transparent bg-[var(--color-surface-recessed)] hover:bg-[var(--color-surface-hover)]'
                 )}
               >
-                <div className="text-[14px] font-semibold tracking-[-0.015em] text-[#1d1d1f] leading-tight">
+                <div
+                  className={cn(
+                    'text-[14px] font-semibold tracking-[-0.015em] leading-tight',
+                    selected ? 'text-[var(--color-accent)]' : 'text-[var(--color-ink-primary)]'
+                  )}
+                >
                   {preset.formula}
                 </div>
-                <div className="text-[11px] text-[#6e6e73] truncate mt-0.5">{preset.name}</div>
+                <div className="text-[11px] text-[var(--color-ink-secondary)] truncate mt-0.5">
+                  {preset.name}
+                </div>
               </button>
             );
           })}
         </div>
       ) : (
-        <div className="space-y-2.5">
+        <div className="space-y-3">
           <label
             onDrop={(e) => {
               e.preventDefault();
@@ -125,10 +135,10 @@ export function StructureStep({
             }}
             onDragLeave={() => setDragOver(false)}
             className={cn(
-              'block cursor-pointer border border-dashed rounded-2xl p-7 text-center transition-colors',
+              'block cursor-pointer border border-dashed rounded-[var(--radius-control)] p-7 text-center transition-colors duration-150',
               dragOver
-                ? 'border-[#0071e3] bg-[#0071e3]/[0.04]'
-                : 'border-black/[0.15] bg-[#f5f5f7]/60 hover:bg-[#f5f5f7]'
+                ? 'border-[var(--color-accent)] bg-[var(--color-accent-soft)]'
+                : 'border-[var(--color-hairline-strong)] bg-[var(--color-surface-recessed)] hover:bg-[var(--color-surface-hover)]'
             )}
           >
             <input
@@ -140,19 +150,21 @@ export function StructureStep({
                 if (f) handleCifFile(f);
               }}
             />
-            {parsing ? (
-              <Loader2 className="h-5 w-5 mx-auto text-[#0071e3] animate-spin mb-2" />
-            ) : (
-              <Upload className="h-5 w-5 mx-auto text-[#6e6e73] mb-2" />
-            )}
-            <p className="text-[13px] font-medium text-[#1d1d1f]">
+            <span className="zurich-icon-box mx-auto mb-2">
+              {parsing ? (
+                <Loader2 className="h-[18px] w-[18px] text-[var(--color-accent)] animate-spin" strokeWidth={1.5} />
+              ) : (
+                <Upload className="h-[18px] w-[18px] text-[var(--color-ink-secondary)]" strokeWidth={1.5} />
+              )}
+            </span>
+            <p className="text-[13px] font-medium text-[var(--color-ink-primary)]">
               {parsing ? 'Parsing CIF...' : 'Drop a .cif file here or click to browse'}
             </p>
           </label>
 
           {cifWarnings.length > 0 && (
-            <div className="rounded-xl bg-[#fff8ed] border border-[#f5d0a9] px-3.5 py-2.5 text-[12px] text-[#8a4100] flex items-start gap-2">
-              <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+            <div className="rounded-[var(--radius-control)] bg-[var(--color-warning-soft)] px-3.5 py-2.5 text-[12px] text-[var(--color-warning)] flex items-start gap-2">
+              <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" strokeWidth={1.5} />
               <span>{cifWarnings[0]}</span>
             </div>
           )}
@@ -161,8 +173,8 @@ export function StructureStep({
 
       <Suspense
         fallback={
-          <div className="h-64 rounded-2xl bg-[#f5f5f7] flex items-center justify-center text-[12px] text-[#86868b] gap-2">
-            <Loader2 className="h-4 w-4 animate-spin text-[#6e6e73]" />
+          <div className="h-64 rounded-[var(--radius-surface)] bg-[var(--color-surface-recessed)] border border-[var(--color-hairline)] flex items-center justify-center text-[12px] text-[var(--color-ink-muted)] gap-2">
+            <Loader2 className="h-4 w-4 animate-spin text-[var(--color-ink-secondary)]" strokeWidth={1.5} />
             Loading 3D structure
           </div>
         }
@@ -171,37 +183,44 @@ export function StructureStep({
       </Suspense>
 
       {/* Collapsible Structure Details */}
-      <div className="border-t border-black/[0.06] pt-3">
+      <div className="border-t border-[var(--color-hairline)] pt-3.5">
         <button
           type="button"
           onClick={() => setShowDetails((v) => !v)}
-          className="w-full flex items-center justify-between text-[12px] font-medium text-[#6e6e73] hover:text-[#1d1d1f] transition-colors"
+          className="w-full flex items-center justify-between text-[12px] font-medium text-[var(--color-ink-secondary)] hover:text-[var(--color-ink-primary)] transition-colors duration-150"
         >
-          <span>Structure Details · {structure.spaceGroup}</span>
-          {showDetails ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+          <span>Structure Details</span>
+          <span className="inline-flex items-center gap-2 text-[var(--color-ink-muted)] tabular-nums">
+            <span>{structure.spaceGroup}</span>
+            {showDetails ? (
+              <ChevronUp className="h-4 w-4" strokeWidth={1.5} />
+            ) : (
+              <ChevronDown className="h-4 w-4" strokeWidth={1.5} />
+            )}
+          </span>
         </button>
 
         {showDetails && (
-          <div className="mt-3 rounded-xl bg-[#f5f5f7] p-3.5 space-y-2 text-[12px] font-mono tabular-nums">
-            <div className="flex flex-wrap justify-between gap-2 text-[#1d1d1f]">
+          <div className="mt-3 rounded-[var(--radius-control)] bg-[var(--color-surface-recessed)] p-3.5 space-y-2 text-[12px] font-mono tabular-nums">
+            <div className="flex flex-wrap justify-between gap-2 text-[var(--color-ink-primary)]">
               <span>
                 a={structure.latticeParams.a.toFixed(3)} b={structure.latticeParams.b.toFixed(3)} c=
                 {structure.latticeParams.c.toFixed(3)} Å
               </span>
-              <span className="text-[#6e6e73]">
+              <span className="text-[var(--color-ink-secondary)]">
                 α={structure.latticeParams.alpha.toFixed(0)}° β={structure.latticeParams.beta.toFixed(0)}° γ=
                 {structure.latticeParams.gamma.toFixed(0)}°
               </span>
             </div>
-            <div className="max-h-28 overflow-y-auto border-t border-black/[0.06] pt-2 space-y-0.5 text-[11px]">
+            <div className="max-h-28 overflow-y-auto border-t border-[var(--color-hairline)] pt-2 space-y-0.5 text-[11px]">
               {structure.sites.slice(0, 12).map((s, idx) => (
-                <div key={idx} className="text-[#1d1d1f]">
-                  <span className="text-[#0071e3] font-semibold inline-block w-6">{s.element}</span>
+                <div key={idx} className="text-[var(--color-ink-primary)]">
+                  <span className="text-[var(--color-accent)] font-semibold inline-block w-6">{s.element}</span>
                   {s.x.toFixed(4)} &nbsp; {s.y.toFixed(4)} &nbsp; {s.z.toFixed(4)}
                 </div>
               ))}
               {structure.sites.length > 12 && (
-                <div className="text-[#86868b]">+ {structure.sites.length - 12} more sites</div>
+                <div className="text-[var(--color-ink-muted)]">+ {structure.sites.length - 12} more sites</div>
               )}
             </div>
           </div>

@@ -1,11 +1,67 @@
 import { BandData, BandGapAnalysis, DosData, KPointTick, ParsedQEResult } from './types';
 
+export type QEUploadSlotKey = 'pwOutput' | 'bandsData' | 'bandsDataDown' | 'bandsOut' | 'dosData';
+
 export interface QEOutputUploadPayload {
   pwOutput?: string;
   bandsData?: string;
+  bandsDataDown?: string;
   bandsOut?: string;
   dosData?: string;
   label?: string;
+}
+
+/**
+ * Classifies a dropped or selected QE output file into its corresponding parser slot
+ * using both filename patterns and file content signatures.
+ */
+export function classifyQEOutputFile(filename: string, content: string): QEUploadSlotKey | null {
+  const lower = filename.toLowerCase();
+  const head = content.slice(0, 4000);
+
+  // 1. DOS output (.dos or `# E (eV) ... dos(E)`)
+  if (
+    lower.endsWith('.dos') ||
+    /^\s*#\s*E\s*\(eV\)\s+dos/im.test(head) ||
+    /dosup\(E\)/i.test(head)
+  ) {
+    return 'dosData';
+  }
+
+  // 2. bands.x stdout (high-symmetry k-point coordinates)
+  if (
+    /Program\s+BANDS/i.test(head) ||
+    /high-symmetry point:/i.test(content) ||
+    (/^bands(?:_up|_dn)?\.out$/i.test(lower) && !/Program\s+PWSCF/i.test(head))
+  ) {
+    return 'bandsOut';
+  }
+
+  // 3. pw.x SCF / NSCF stdout
+  if (
+    /Program\s+PWSCF/i.test(head) ||
+    /!\s*total energy\s*=/i.test(content) ||
+    /convergence (?:has been|NOT) achieved/i.test(content) ||
+    /scf\.out$/i.test(lower)
+  ) {
+    return 'pwOutput';
+  }
+
+  // 4. Band dispersion files (.gnu or .dat with &plot or numeric columns)
+  const looksLikeBandsData =
+    lower.endsWith('.gnu') ||
+    /bands.*\.dat$/i.test(lower) ||
+    /&plot\s+nbnd\s*=/i.test(head) ||
+    /^\s*[-+]?\d+(?:\.\d+)?\s+[-+]?\d+(?:\.\d+)?\s*$/m.test(head);
+
+  if (looksLikeBandsData) {
+    if (/(?:_dn|dn\.|_down|down\.|spin[_-]?2|spin[_-]?dn)/i.test(lower)) {
+      return 'bandsDataDown';
+    }
+    return 'bandsData';
+  }
+
+  return null;
 }
 
 /**
@@ -28,7 +84,9 @@ export function parsePWOutput(content: string): {
     converged = true;
   } else if (/convergence NOT achieved/i.test(content)) {
     converged = false;
-    warnings.push('SCF calculation did not reach convergence. Check mixing_beta, smearing, or ecutwfc.');
+    warnings.push(
+      'SCF did not converge: lower mixing_beta (e.g. 0.2–0.4), verify smearing/degauss for metals, or increase electron_maxstep.'
+    );
   } else if (/JOB DONE/i.test(content)) {
     converged = true;
   }
@@ -93,6 +151,23 @@ export function parsePWOutput(content: string): {
   // Wall time
   const wallMatch = content.match(/PWSCF\s*:\s*[\d.hms\s]+CPU\s+([\d.hms\s]+)\s+WALL/i);
   const wallTime = wallMatch ? wallMatch[1].trim() : undefined;
+
+  // Actionable diagnostics for common QE failures
+  if (/S matrix not positive definite/i.test(content)) {
+    warnings.push(
+      'S matrix not positive definite: check for overlapping atomic coordinates or too-small unit cell, or increase ecutrho / switch diagonalization to cg.'
+    );
+  }
+  if (/c_bands:\s+\d+\s+eigenvalues not converged/i.test(content)) {
+    warnings.push(
+      'Some Kohn-Sham eigenvalues did not converge (c_bands): consider raising ecutwfc, lowering mixing_beta, or tightening diago_thr_init.'
+    );
+  }
+  if (/read_upf|cannot open file.*\.upf/i.test(content)) {
+    warnings.push(
+      'Pseudopotential file could not be read: run ./download_pp.sh and verify pseudo_dir and UPF filenames.'
+    );
+  }
 
   // Surface explicit QE error lines if present
   if (/Error in routine/i.test(content)) {
@@ -484,9 +559,23 @@ export function parseQEOutputs(payload: QEOutputUploadPayload): ParsedQEResult {
   }
 
   let bandData: BandData | undefined;
-  if (payload.bandsData) {
-    const parsedBands = parseBandsData(payload.bandsData, fermiEnergyEv ?? 0, ticksFromOut);
+  const primaryBandsRaw = payload.bandsData ?? payload.bandsDataDown;
+  if (primaryBandsRaw) {
+    const parsedBands = parseBandsData(primaryBandsRaw, fermiEnergyEv ?? 0, ticksFromOut);
     if (parsedBands) {
+      if (payload.bandsData && payload.bandsDataDown) {
+        const parsedDown = parseBandsData(payload.bandsDataDown, fermiEnergyEv ?? 0, ticksFromOut);
+        if (parsedDown) {
+          if (parsedDown.kpoints.length !== parsedBands.kpoints.length) {
+            warnings.push(
+              `Spin-down band file has ${parsedDown.kpoints.length} k-points vs ${parsedBands.kpoints.length} for spin-up; verify both came from the same bands_nscf.in run.`
+            );
+          }
+          parsedBands.bandsDown = parsedDown.bands;
+        } else {
+          warnings.push('Could not parse the uploaded spin-down bands file.');
+        }
+      }
       bandData = parsedBands;
       bandGap = analyzeBandGap(parsedBands);
       if (fermiEnergyEv === null) {

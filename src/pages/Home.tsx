@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Check } from 'lucide-react';
 import {
   CalculationConfig,
@@ -18,12 +18,12 @@ import { AnalyzeStep } from '@/components/AnalyzeStep';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 
-const PROGRESS_STEPS = [
-  { id: 1, label: 'Structure' },
-  { id: 2, label: 'Parameters' },
-  { id: 3, label: 'Input Files' },
-  { id: 4, label: 'Run QE' },
-  { id: 5, label: 'Plots' },
+const WORKFLOW_STEPS = [
+  { id: 1, label: 'Structure', targetId: 'section-structure' },
+  { id: 2, label: 'Parameters', targetId: 'section-parameters' },
+  { id: 3, label: 'Input Files', targetId: 'section-generate' },
+  { id: 4, label: 'Run QE', targetId: 'section-generate' },
+  { id: 5, label: 'Plots', targetId: 'section-analyze' },
 ];
 
 export default function Home() {
@@ -85,101 +85,138 @@ export default function Home() {
     toast.info('Workflow cleared');
   }, []);
 
+  const activeDemo = useMemo(
+    () => DEMO_DATASETS.find((d) => d.id === activeDemoId) ?? null,
+    [activeDemoId]
+  );
+
   const hasErrors = issues.some((i) => i.severity === 'error');
   const currentMilestone = result ? 5 : bundle ? 4 : hasErrors ? 2 : 3;
 
+  const specimenNote =
+    activeDemo?.highlight ??
+    structure.description ??
+    'Physically verified Quantum ESPRESSO workflow for crystal structure inspection, SSSP input generation, and electronic band-structure analysis.';
+
   return (
-    <div className="min-h-screen flex flex-col bg-[#f5f5f7] text-[#1d1d1f]">
-      {/* Apple-style Frosted Global Navigation */}
-      <header className="sticky top-0 z-40 apple-nav">
-        <div className="max-w-[1280px] mx-auto px-6 h-[52px] flex items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true" className="text-[#1d1d1f]">
-              <circle cx="12" cy="12" r="9.25" stroke="currentColor" strokeWidth="1.6" />
-              <ellipse cx="12" cy="12" rx="9.25" ry="3.75" stroke="currentColor" strokeWidth="1.4" transform="rotate(-32 12 12)" />
-              <circle cx="12" cy="12" r="2" fill="currentColor" />
-            </svg>
-            <h1 className="text-[15px] font-semibold tracking-[-0.022em] text-[#1d1d1f]">
-              Quantum Compass
-            </h1>
-          </div>
-
-          <nav aria-label="Reference Calculations" className="flex items-center gap-1">
-            <span className="text-[12px] text-[#86868b] mr-1.5 hidden sm:inline">QE Demos</span>
-            <div className="apple-segment">
-              {DEMO_DATASETS.map((demo) => (
-                <button
-                  key={demo.id}
-                  type="button"
-                  data-active={activeDemoId === demo.id}
-                  onClick={() => handleSelectDemo(demo)}
-                  className="apple-segment-btn"
-                >
-                  {demo.title}
-                </button>
-              ))}
+    <div className="min-h-screen flex flex-col bg-[var(--color-canvas)] text-[var(--color-ink-primary)]">
+      {/* Crisp Architectural Global Navigation */}
+      <header className="sticky top-0 z-40">
+        <div className="zurich-nav">
+          <div className="max-w-[1280px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3 sm:gap-6">
+            <div className="flex items-center gap-2 shrink-0">
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                aria-hidden="true"
+                className="text-[var(--color-ink-primary)]"
+              >
+                <circle cx="12" cy="12" r="9.25" stroke="currentColor" strokeWidth="1.5" />
+                <ellipse
+                  cx="12"
+                  cy="12"
+                  rx="9.25"
+                  ry="3.6"
+                  stroke="currentColor"
+                  strokeWidth="1.4"
+                  transform="rotate(-32 12 12)"
+                />
+                <circle cx="12" cy="12" r="1.9" fill="var(--color-accent)" />
+              </svg>
+              <span className="text-[14px] sm:text-[15px] font-semibold tracking-[-0.02em] text-[var(--color-ink-primary)] whitespace-nowrap">
+                Quantum Compass
+              </span>
             </div>
-          </nav>
 
-          <div className="flex items-center gap-4 text-[12px]">
-            <button
-              type="button"
-              onClick={handleResetWorkflow}
-              className="text-[#6e6e73] hover:text-[#1d1d1f] transition-colors font-medium"
-              title="Clear files, plots, and reset workflow"
-            >
-              Reset
-            </button>
-            <a
-              href="https://www.quantum-espresso.org/Doc/INPUT_PW.html"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-[#0071e3] hover:underline hidden sm:inline font-medium"
-            >
-              QE Docs
-            </a>
+            <nav aria-label="Reference Calculations" className="flex items-center gap-3 sm:gap-5 h-14 overflow-x-auto">
+              <span className="text-[12px] text-[var(--color-ink-muted)] hidden md:inline whitespace-nowrap">
+                QE Demos
+              </span>
+              <div role="tablist" aria-label="Reference Calculations" className="flex items-center gap-3 sm:gap-5 h-14">
+                {DEMO_DATASETS.map((demo) => {
+                  const active = activeDemoId === demo.id;
+                  return (
+                    <button
+                      key={demo.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      data-active={active}
+                      onClick={() => handleSelectDemo(demo)}
+                      className="zurich-tab h-14 text-[12px] sm:text-[13px] font-medium whitespace-nowrap"
+                    >
+                      {demo.title}
+                    </button>
+                  );
+                })}
+              </div>
+            </nav>
+
+            <div className="flex items-center gap-4 sm:gap-5 text-[12px] sm:text-[13px] shrink-0">
+              <button
+                type="button"
+                onClick={handleResetWorkflow}
+                className="text-[var(--color-ink-secondary)] hover:text-[var(--color-ink-primary)] transition-colors duration-150 font-medium"
+                title="Clear files, plots, and reset workflow"
+              >
+                Reset
+              </button>
+              <a
+                href="https://www.quantum-espresso.org/Doc/INPUT_PW.html"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[var(--color-accent)] hover:underline underline-offset-4 hidden sm:inline font-medium"
+              >
+                QE Docs
+              </a>
+            </div>
           </div>
         </div>
 
-        {/* Quiet Hairline Step Indicator */}
-        <div className="border-t border-black/[0.06] bg-[#fbfbfd]/80">
-          <div className="max-w-[1280px] mx-auto px-6 h-9 flex items-center justify-between gap-3 overflow-x-auto">
-            {PROGRESS_STEPS.map((step, idx) => {
+        {/* Interactive Workflow Navigation Strip */}
+        <div className="zurich-subnav">
+          <div className="max-w-[1280px] mx-auto px-6 h-10 flex items-center justify-between gap-4 overflow-x-auto">
+            {WORKFLOW_STEPS.map((step, idx) => {
               const done = step.id < currentMilestone || (step.id === 5 && Boolean(result));
               const active = step.id === currentMilestone && !done;
               return (
                 <div key={step.id} className="flex items-center flex-1 last:flex-none min-w-fit">
-                  <div className="flex items-center gap-1.5">
+                  <a
+                    href={`#${step.targetId}`}
+                    className="flex items-center gap-2 group py-1"
+                  >
                     <span
                       className={cn(
-                        'h-4 w-4 rounded-full text-[10px] font-medium flex items-center justify-center transition-colors',
+                        'h-4 w-4 rounded-[var(--radius-control)] text-[10px] font-semibold tabular-nums flex items-center justify-center transition-colors duration-150',
                         done
-                          ? 'bg-[#1d1d1f] text-white'
+                          ? 'bg-[var(--color-ink-primary)] text-[var(--color-surface)]'
                           : active
-                            ? 'bg-[#0071e3] text-white'
-                            : 'bg-[#e8e8ed] text-[#86868b]'
+                            ? 'bg-[var(--color-accent)] text-[var(--color-accent-foreground)]'
+                            : 'border border-[var(--color-hairline-strong)] bg-[var(--color-surface)] text-[var(--color-ink-muted)]'
                       )}
                     >
-                      {done ? <Check className="h-2.5 w-2.5 stroke-[2.5]" /> : step.id}
+                      {done ? <Check className="h-2.5 w-2.5" strokeWidth={2.2} /> : step.id}
                     </span>
                     <span
                       className={cn(
-                        'text-[12px] tracking-[-0.01em] whitespace-nowrap',
+                        'text-[12px] tracking-[-0.01em] whitespace-nowrap transition-colors duration-150',
                         active
-                          ? 'text-[#1d1d1f] font-semibold'
+                          ? 'text-[var(--color-ink-primary)] font-semibold'
                           : done
-                            ? 'text-[#1d1d1f] font-medium'
-                            : 'text-[#86868b]'
+                            ? 'text-[var(--color-ink-primary)] font-medium'
+                            : 'text-[var(--color-ink-muted)] group-hover:text-[var(--color-ink-primary)]'
                       )}
                     >
                       {step.label}
                     </span>
-                  </div>
-                  {idx < PROGRESS_STEPS.length - 1 && (
+                  </a>
+                  {idx < WORKFLOW_STEPS.length - 1 && (
                     <div
                       className={cn(
                         'h-px flex-1 mx-4 min-w-[20px]',
-                        done ? 'bg-black/20' : 'bg-black/[0.07]'
+                        done ? 'bg-[var(--color-hairline-strong)]' : 'bg-[var(--color-hairline)]'
                       )}
                     />
                   )}
@@ -190,43 +227,92 @@ export default function Home() {
         </div>
       </header>
 
-      {/* Generous Two-Column Workspace */}
-      <main className="max-w-[1280px] w-full mx-auto px-6 py-8 flex-1">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-7 items-start">
-          <div className="space-y-6">
-            <div className="text-[12px] font-semibold tracking-[-0.01em] text-[#6e6e73] px-1">
-              Input
+      {/* Main Content */}
+      <main className="max-w-[1280px] w-full mx-auto px-6 pt-8 pb-14 flex-1 space-y-8">
+        {/* Typographic Specimen Masthead (Scale Contrast Directly on Alabaster Canvas) */}
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end">
+          <div className="lg:col-span-7 space-y-2">
+            <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+              <h1 className="text-[36px] sm:text-[44px] font-bold leading-[1.06] tracking-[-0.03em] text-[var(--color-ink-primary)]">
+                {structure.formula}
+              </h1>
+              <span className="text-[20px] sm:text-[22px] font-semibold leading-[1.25] tracking-[-0.02em] text-[var(--color-ink-secondary)]">
+                {structure.name}
+              </span>
             </div>
-            <StructureStep
-              structure={structure}
-              cifWarnings={cifWarnings}
-              onStructureSelect={handleStructureSelect}
-            />
-            <ParametersStep
-              structure={structure}
-              config={config}
-              issues={issues}
-              onConfigChange={(next) => {
-                setConfig(next);
-                setBundle(null);
-              }}
-              onGenerate={handleGenerate}
-            />
+            <p className="font-serif text-[15px] leading-[1.68] text-[var(--color-ink-secondary)] max-w-[60ch]">
+              {specimenNote}
+            </p>
           </div>
 
-          <div className="space-y-6">
-            <div className="text-[12px] font-semibold tracking-[-0.01em] text-[#6e6e73] px-1">
-              Output
+          <div className="lg:col-span-5 grid grid-cols-3 gap-5 lg:justify-items-end">
+            <div className="lg:text-right">
+              <div className="text-[12px] text-[var(--color-ink-muted)]">Space Group</div>
+              <div className="text-[18px] font-semibold tracking-[-0.02em] tabular-nums text-[var(--color-ink-primary)] mt-0.5">
+                {structure.spaceGroup}
+              </div>
             </div>
-            <GenerateStep bundle={bundle} />
-            <AnalyzeStep
-              result={result}
-              resetToken={resetToken}
-              onResultLoaded={(next) => {
-                setResult(next);
-                if (!next) setActiveDemoId(null);
-              }}
-            />
+
+            <div className="lg:text-right">
+              <div className="text-[12px] text-[var(--color-ink-muted)]">Primitive Cell</div>
+              <div className="text-[18px] font-semibold tracking-[-0.02em] tabular-nums text-[var(--color-ink-primary)] mt-0.5">
+                {structure.sites.length} atom{structure.sites.length > 1 ? 's' : ''}
+              </div>
+            </div>
+
+            <div className="lg:text-right">
+              <div className="text-[12px] text-[var(--color-ink-muted)]">
+                {result?.bandGap ? 'Band Gap' : 'Cutoffs (Ry)'}
+              </div>
+              <div className="text-[18px] font-semibold tracking-[-0.02em] tabular-nums text-[var(--color-accent)] mt-0.5">
+                {result?.bandGap
+                  ? result.bandGap.isMetal
+                    ? 'Metal'
+                    : `${result.bandGap.value.toFixed(3)} eV`
+                  : `${config.ecutwfc} / ${config.ecutrho}`}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Asymmetric 5 : 7 Two-Column Workspace */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div className="lg:col-span-5 space-y-6">
+            <div id="section-structure" className="scroll-mt-28">
+              <StructureStep
+                structure={structure}
+                cifWarnings={cifWarnings}
+                onStructureSelect={handleStructureSelect}
+              />
+            </div>
+            <div id="section-parameters" className="scroll-mt-28">
+              <ParametersStep
+                structure={structure}
+                config={config}
+                issues={issues}
+                onConfigChange={(next) => {
+                  setConfig(next);
+                  setBundle(null);
+                }}
+                onGenerate={handleGenerate}
+              />
+            </div>
+          </div>
+
+          <div className="lg:col-span-7 space-y-6">
+            <div id="section-generate" className="scroll-mt-28">
+              <GenerateStep bundle={bundle} />
+            </div>
+            <div id="section-analyze" className="scroll-mt-28">
+              <AnalyzeStep
+                result={result}
+                resetToken={resetToken}
+                onResultLoaded={(next) => {
+                  setResult(next);
+                  if (!next) setActiveDemoId(null);
+                }}
+              />
+            </div>
           </div>
         </div>
       </main>

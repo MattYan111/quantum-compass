@@ -73,32 +73,34 @@ export function ParametersStep({
   };
 
   return (
-    <section className="apple-card p-6 space-y-5">
-      <div className="flex items-end justify-between gap-3 flex-wrap">
-        <div>
-          <span className="text-[11px] font-medium text-[#86868b] tracking-[0.04em] uppercase">Step 2</span>
-          <h2 className="text-[20px] font-semibold tracking-[-0.022em] text-[#1d1d1f] leading-tight mt-0.5">
-            Parameters
-          </h2>
-        </div>
+    <section className="specimen-plate p-6 space-y-5">
+      <div className="flex items-baseline justify-between gap-3 flex-wrap">
+        <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-[var(--color-ink-primary)] leading-tight">
+          Parameters
+        </h2>
 
-        {/* macOS Segmented Precision Control */}
-        <div className="apple-segment">
-          {TIERS.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              data-active={tier === t.id}
-              onClick={() => handleTierSelect(t.id)}
-              className="apple-segment-btn text-[11px] px-2.5"
-            >
-              {t.label}
-            </button>
-          ))}
+        {/* Crisp Underline Precision Control */}
+        <div role="tablist" aria-label="Precision tier" className="flex items-center gap-4">
+          {TIERS.map((t) => {
+            const active = tier === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                data-active={active}
+                onClick={() => handleTierSelect(t.id)}
+                className="zurich-tab pb-1 text-[12px] font-medium"
+              >
+                {t.label}
+              </button>
+            );
+          })}
         </div>
       </div>
 
-      {/* Workflow Pills */}
+      {/* Architectural Workflow Selector */}
       <div className="flex flex-wrap gap-1.5">
         {WORKFLOWS.map((wf) => {
           const active = config.workflow === wf.id;
@@ -106,13 +108,9 @@ export function ParametersStep({
             <button
               key={wf.id}
               type="button"
+              data-active={active}
               onClick={() => update({ workflow: wf.id, includeVcRelax: wf.id === 'vc_relax_bands_dos' })}
-              className={cn(
-                'px-3.5 py-1.5 rounded-full text-[12px] font-medium transition-all duration-150',
-                active
-                  ? 'bg-[#1d1d1f] text-white'
-                  : 'bg-[#f5f5f7] text-[#6e6e73] hover:bg-[#e8e8ed] hover:text-[#1d1d1f]'
-              )}
+              className="zurich-btn-recessed px-3 py-1.5 text-[12px] font-medium"
             >
               {wf.label}
             </button>
@@ -121,9 +119,9 @@ export function ParametersStep({
       </div>
 
       {/* Clean Parameter Grid */}
-      <div className="grid grid-cols-2 gap-3.5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="space-y-1.5">
-          <Label className="text-[12px] text-[#6e6e73] font-normal">
+          <Label className="text-[12px] text-[var(--color-ink-secondary)] font-normal">
             <GlossaryTerm id="ecutwfc">ecutwfc (Ry)</GlossaryTerm>
           </Label>
           <Input
@@ -133,24 +131,24 @@ export function ParametersStep({
               const wfc = Math.max(10, Number(e.target.value) || 0);
               update({ ecutwfc: wfc, ecutrho: wfc * 8 });
             }}
-            className="h-9 rounded-xl font-mono text-[13px] tabular-nums bg-[#f5f5f7] border-transparent focus:bg-white focus:border-[#0071e3]"
+            className="font-mono tabular-nums"
           />
         </div>
 
         <div className="space-y-1.5">
-          <Label className="text-[12px] text-[#6e6e73] font-normal">
+          <Label className="text-[12px] text-[var(--color-ink-secondary)] font-normal">
             <GlossaryTerm id="ecutrho">ecutrho (Ry)</GlossaryTerm>
           </Label>
           <Input
             type="number"
             value={config.ecutrho}
             onChange={(e) => update({ ecutrho: Math.max(40, Number(e.target.value) || 0) })}
-            className="h-9 rounded-xl font-mono text-[13px] tabular-nums bg-[#f5f5f7] border-transparent focus:bg-white focus:border-[#0071e3]"
+            className="font-mono tabular-nums"
           />
         </div>
 
         <div className="space-y-1.5">
-          <Label className="text-[12px] text-[#6e6e73] font-normal">
+          <Label className="text-[12px] text-[var(--color-ink-secondary)] font-normal">
             <GlossaryTerm id="kpoints">k-grid</GlossaryTerm>
           </Label>
           <div className="grid grid-cols-3 gap-1.5">
@@ -165,21 +163,21 @@ export function ParametersStep({
                   next[idx] = Math.max(1, Math.round(Number(e.target.value) || 1));
                   update({ kpoints: next });
                 }}
-                className="h-9 rounded-xl font-mono text-[13px] tabular-nums text-center bg-[#f5f5f7] border-transparent focus:bg-white focus:border-[#0071e3] px-1"
+                className="font-mono tabular-nums text-center px-1"
               />
             ))}
           </div>
         </div>
 
         <div className="space-y-1.5">
-          <Label className="text-[12px] text-[#6e6e73] font-normal">
+          <Label className="text-[12px] text-[var(--color-ink-secondary)] font-normal">
             <GlossaryTerm id="occupations">occupations</GlossaryTerm>
           </Label>
           <div className="grid grid-cols-2 gap-1.5">
             <select
               value={config.occupations}
               onChange={(e) => update({ occupations: e.target.value as OccupationScheme })}
-              className="h-9 rounded-xl border border-transparent bg-[#f5f5f7] px-2.5 text-[12px] font-mono text-[#1d1d1f] focus:bg-white focus:border-[#0071e3] outline-none"
+              className="zurich-field h-9 px-2 text-[12px] font-mono"
             >
               <option value="smearing">smearing</option>
               <option value="fixed">fixed</option>
@@ -189,14 +187,14 @@ export function ParametersStep({
               <select
                 value={config.smearing}
                 onChange={(e) => update({ smearing: e.target.value as SmearingType })}
-                className="h-9 rounded-xl border border-transparent bg-[#f5f5f7] px-2.5 text-[12px] font-mono text-[#1d1d1f] focus:bg-white focus:border-[#0071e3] outline-none"
+                className="zurich-field h-9 px-2 text-[12px] font-mono"
               >
                 <option value="cold">cold</option>
                 <option value="gaussian">gauss</option>
                 <option value="methfessel-paxton">m-p</option>
               </select>
             ) : (
-              <div className="h-9 rounded-xl bg-[#f5f5f7]/60 px-2.5 flex items-center text-[12px] font-mono text-[#86868b]">
+              <div className="h-9 rounded-[var(--radius-control)] bg-[var(--color-surface-recessed)] px-2.5 flex items-center text-[12px] font-mono text-[var(--color-ink-muted)]">
                 —
               </div>
             )}
@@ -205,8 +203,8 @@ export function ParametersStep({
       </div>
 
       {/* Spin Toggle Row */}
-      <div className="flex items-center justify-between px-4 py-3 rounded-xl bg-[#f5f5f7]">
-        <Label className="text-[13px] font-medium text-[#1d1d1f]">
+      <div className="flex items-center justify-between px-4 py-3 rounded-[var(--radius-control)] bg-[var(--color-surface-recessed)]">
+        <Label className="text-[13px] font-medium text-[var(--color-ink-primary)]">
           <GlossaryTerm id="nspin">Spin-Polarized (nspin = 2)</GlossaryTerm>
         </Label>
         <Switch
@@ -224,14 +222,21 @@ export function ParametersStep({
       </div>
 
       {/* Collapsible Pseudopotentials */}
-      <div className="border-t border-black/[0.06] pt-3">
+      <div className="border-t border-[var(--color-hairline)] pt-3.5">
         <button
           type="button"
           onClick={() => setShowPP((v) => !v)}
-          className="w-full flex items-center justify-between text-[12px] font-medium text-[#6e6e73] hover:text-[#1d1d1f] transition-colors"
+          className="w-full flex items-center justify-between text-[12px] font-medium text-[var(--color-ink-secondary)] hover:text-[var(--color-ink-primary)] transition-colors duration-150"
         >
-          <span>Pseudopotentials · SSSP ({structure.elements.join(', ')})</span>
-          {showPP ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+          <span>Pseudopotentials</span>
+          <span className="inline-flex items-center gap-2 text-[var(--color-ink-muted)]">
+            <span>SSSP ({structure.elements.join(', ')})</span>
+            {showPP ? (
+              <ChevronUp className="h-4 w-4" strokeWidth={1.5} />
+            ) : (
+              <ChevronDown className="h-4 w-4" strokeWidth={1.5} />
+            )}
+          </span>
         </button>
 
         {showPP && (
@@ -240,7 +245,7 @@ export function ParametersStep({
               const info = getElementSSSP(el);
               return (
                 <div key={el} className="flex items-center gap-2">
-                  <span className="w-9 text-center py-1 rounded-lg bg-[#f5f5f7] text-[#1d1d1f] font-mono text-[12px] font-semibold shrink-0">
+                  <span className="w-9 text-center py-1 rounded-[var(--radius-control)] bg-[var(--color-surface-recessed)] text-[var(--color-ink-primary)] font-mono text-[12px] font-semibold shrink-0">
                     {el}
                   </span>
                   <Input
@@ -250,14 +255,14 @@ export function ParametersStep({
                         pseudopotentialFiles: { ...config.pseudopotentialFiles, [el]: e.target.value },
                       })
                     }
-                    className="h-8 rounded-lg font-mono text-[12px] bg-[#f5f5f7] border-transparent focus:bg-white focus:border-[#0071e3]"
+                    className="h-8 font-mono text-[12px]"
                   />
                   <a
                     href={info.url}
                     target="_blank"
                     rel="noopener noreferrer"
                     title={`Download ${info.upf}`}
-                    className="text-[12px] text-[#0071e3] hover:underline shrink-0 font-medium px-1"
+                    className="text-[12px] text-[var(--color-accent)] hover:underline underline-offset-4 shrink-0 font-medium px-1"
                   >
                     UPF
                   </a>
@@ -270,21 +275,21 @@ export function ParametersStep({
 
       {/* Quiet Health Check Strip */}
       {actionable.length === 0 ? (
-        <div className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-[#f5f5f7] text-[12px] text-[#248a3d] font-medium">
-          <Check className="h-3.5 w-3.5 stroke-[2.5] shrink-0" />
+        <div className="flex items-center gap-2 px-3.5 py-2.5 rounded-[var(--radius-control)] bg-[var(--color-success-soft)] text-[12px] text-[var(--color-success)] font-medium">
+          <Check className="h-4 w-4 shrink-0" strokeWidth={1.8} />
           <span>SSSP physics &amp; QE syntax verified</span>
         </div>
       ) : (
         <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-[12px] font-medium text-[#b25000]">
+            <span className="text-[12px] font-medium text-[var(--color-warning)]">
               {actionable.length} check{actionable.length > 1 ? 's' : ''} recommended
             </span>
             {fixable.length > 1 && (
               <button
                 type="button"
                 onClick={handleFixAll}
-                className="text-[12px] font-medium text-[#0071e3] hover:underline"
+                className="text-[12px] font-medium text-[var(--color-accent)] hover:underline underline-offset-4"
               >
                 Fix All
               </button>
@@ -294,17 +299,17 @@ export function ParametersStep({
             <div
               key={issue.id}
               className={cn(
-                'flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-[12px]',
+                'flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-[var(--radius-control)] text-[12px]',
                 issue.severity === 'error'
-                  ? 'bg-[#fff2f4] text-[#9b0014]'
-                  : 'bg-[#fff8ed] text-[#8a4100]'
+                  ? 'bg-[var(--color-danger-soft)] text-[var(--color-danger)]'
+                  : 'bg-[var(--color-warning-soft)] text-[var(--color-warning)]'
               )}
             >
               <div className="flex items-center gap-2 min-w-0">
                 {issue.severity === 'error' ? (
-                  <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                  <AlertCircle className="h-4 w-4 shrink-0" strokeWidth={1.5} />
                 ) : (
-                  <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                  <AlertTriangle className="h-4 w-4 shrink-0" strokeWidth={1.5} />
                 )}
                 <span className="truncate">{issue.title}</span>
               </div>
@@ -312,7 +317,7 @@ export function ParametersStep({
                 <button
                   type="button"
                   onClick={() => onConfigChange(issue.applyFix!(config))}
-                  className="px-2.5 py-1 rounded-full bg-white border border-black/[0.1] text-[#1d1d1f] text-[11px] font-medium hover:bg-[#f5f5f7] shrink-0"
+                  className="zurich-btn-secondary px-2.5 py-1 text-[11px] font-medium shrink-0"
                 >
                   {issue.fixLabel}
                 </button>
@@ -322,11 +327,11 @@ export function ParametersStep({
         </div>
       )}
 
-      {/* Authentic Apple Pill Primary Button */}
+      {/* Primary Laser Ruby Action */}
       <button
         type="button"
         onClick={onGenerate}
-        className="w-full h-11 rounded-full bg-[#0071e3] hover:bg-[#0077ed] active:scale-[0.995] text-white text-[14px] font-medium tracking-[-0.01em] transition-all"
+        className="zurich-btn-primary w-full h-11 text-[14px] font-semibold tracking-[-0.01em]"
       >
         Generate QE Input Files
       </button>

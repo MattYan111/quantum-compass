@@ -3,7 +3,7 @@ import Plotly from 'plotly.js-cartesian-dist-min';
 import { Download, RotateCcw, ZoomIn, ZoomOut } from 'lucide-react';
 import { BandData, BandGapAnalysis, DosData } from '@/core/types';
 import { computeAutoEnergyWindow, computeFullEnergyWindow } from '@/core/plotRange';
-import { cn } from '@/lib/utils';
+import { getPlotThemeTokens } from '@/lib/designTokens';
 
 interface BandDosPlotsProps {
   bandData?: BandData;
@@ -57,6 +57,7 @@ export default function BandDosPlots({ bandData, dosData, bandGap }: BandDosPlot
     const el = plotRef.current;
     if (!el) return;
 
+    const theme = getPlotThemeTokens();
     const traces: Plotly.Data[] = [];
     const shapes: Partial<Plotly.Shape>[] = [];
     const [yMin, yMax] = energyWindow;
@@ -84,8 +85,14 @@ export default function BandDosPlots({ bandData, dosData, bandGap }: BandDosPlot
           showlegend: hasSpinDown && idx === 0,
           hovertemplate: `${hasSpinDown ? 'Spin ↑ ' : ''}Band ${idx + 1}<br>k = %{x:.3f}<br>E − Ef = %{y:.3f} eV<extra></extra>`,
           line: {
-            color: hasSpinDown ? '#0071e3' : crossesFermi ? '#d97706' : isValence ? '#0071e3' : '#1d1d1f',
-            width: hasSpinDown ? 1.7 : 1.9,
+            color: hasSpinDown
+              ? theme.bandPrimary
+              : crossesFermi
+                ? theme.accent
+                : isValence
+                  ? theme.bandPrimary
+                  : theme.bandSecondary,
+            width: hasSpinDown ? 1.65 : 1.8,
           },
         });
       });
@@ -104,8 +111,8 @@ export default function BandDosPlots({ bandData, dosData, bandGap }: BandDosPlot
             showlegend: idx === 0,
             hovertemplate: `Spin ↓ Band ${idx + 1}<br>k = %{x:.3f}<br>E − Ef = %{y:.3f} eV<extra></extra>`,
             line: {
-              color: '#ff9500',
-              width: 1.5,
+              color: theme.bandSecondary,
+              width: 1.45,
               dash: 'dash',
             },
           });
@@ -128,7 +135,11 @@ export default function BandDosPlots({ bandData, dosData, bandGap }: BandDosPlot
           xaxis,
           yaxis,
           name: 'VBM / CBM',
-          marker: { size: 7.5, color: ['#0071e3', '#1d1d1f'], line: { color: '#ffffff', width: 1.5 } },
+          marker: {
+            size: 7.5,
+            color: [theme.accent, theme.bandPrimary],
+            line: { color: theme.surface, width: 1.5 },
+          },
           text: ['VBM', 'CBM'],
           hovertemplate: '%{text}<br>E − Ef = %{y:.3f} eV<extra></extra>',
         });
@@ -143,7 +154,7 @@ export default function BandDosPlots({ bandData, dosData, bandGap }: BandDosPlot
           x1: tick.position,
           y0: 0,
           y1: 1,
-          line: { color: 'rgba(0,0,0,0.1)', width: 1, dash: 'dot' },
+          line: { color: theme.hairline, width: 1 },
         });
       }
     };
@@ -164,8 +175,8 @@ export default function BandDosPlots({ bandData, dosData, bandGap }: BandDosPlot
           xaxis,
           yaxis,
           fill: horizontalEnergy ? 'tozeroy' : 'tozerox',
-          fillcolor: 'rgba(0, 113, 227, 0.14)',
-          line: { color: '#0071e3', width: 1.7 },
+          fillcolor: theme.dosFill,
+          line: { color: theme.dosPrimary, width: 1.7 },
         });
         traces.push({
           type: 'scatter',
@@ -176,8 +187,8 @@ export default function BandDosPlots({ bandData, dosData, bandGap }: BandDosPlot
           xaxis,
           yaxis,
           fill: horizontalEnergy ? 'tozeroy' : 'tozerox',
-          fillcolor: 'rgba(255, 149, 0, 0.16)',
-          line: { color: '#ff9500', width: 1.7 },
+          fillcolor: theme.spinDownFill,
+          line: { color: theme.bandSecondary, width: 1.6, dash: 'dash' },
         });
       } else if (dosData.dosTotal) {
         traces.push({
@@ -189,15 +200,15 @@ export default function BandDosPlots({ bandData, dosData, bandGap }: BandDosPlot
           xaxis,
           yaxis,
           fill: horizontalEnergy ? 'tozeroy' : 'tozerox',
-          fillcolor: 'rgba(0, 113, 227, 0.12)',
-          line: { color: '#0071e3', width: 1.8 },
+          fillcolor: theme.dosFill,
+          line: { color: theme.dosPrimary, width: 1.75 },
         });
       }
     };
 
-    const baseFont = { family: '-apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, sans-serif', color: '#1d1d1f', size: 12 };
-    const axisLine = '#d2d2d7';
-    const gridColor = '#f0f0f5';
+    const baseFont = { family: theme.headingFamily, color: theme.inkPrimary, size: 12 };
+    const axisLine = theme.axis;
+    const gridColor = theme.grid;
     let layout: Partial<Plotly.Layout>;
 
     if (mode === 'combined' && bandData && dosData) {
@@ -211,16 +222,16 @@ export default function BandDosPlots({ bandData, dosData, bandGap }: BandDosPlot
         x1: 1,
         y0: 0,
         y1: 0,
-        line: { color: '#d97706', width: 1.5, dash: 'dash' },
+        line: { color: theme.fermiLine, width: 1.35, dash: 'dash' },
       });
 
       layout = {
-        paper_bgcolor: '#ffffff',
-        plot_bgcolor: '#ffffff',
+        paper_bgcolor: theme.surface,
+        plot_bgcolor: theme.surface,
         font: baseFont,
-        margin: { l: 54, r: 16, t: 22, b: 42 },
+        margin: { l: 54, r: 16, t: 26, b: 42 },
         showlegend: true,
-        legend: { orientation: 'h', y: 1.1, x: 0.66, font: { size: 11 } },
+        legend: { orientation: 'h', y: 1.11, x: 0.62, font: { size: 11 } },
         xaxis: {
           domain: [0, 0.72],
           tickvals: bandData.ticks.map((t) => t.position),
@@ -236,7 +247,7 @@ export default function BandDosPlots({ bandData, dosData, bandGap }: BandDosPlot
           gridcolor: gridColor,
           linecolor: axisLine,
           mirror: true,
-          zerolinecolor: '#94a3b8',
+          zerolinecolor: axisLine,
           title: { text: 'DOS', standoff: 8 },
         },
         yaxis: {
@@ -259,16 +270,16 @@ export default function BandDosPlots({ bandData, dosData, bandGap }: BandDosPlot
         x1: 1,
         y0: 0,
         y1: 0,
-        line: { color: '#d97706', width: 1.5, dash: 'dash' },
+        line: { color: theme.fermiLine, width: 1.35, dash: 'dash' },
       });
 
       layout = {
-        paper_bgcolor: '#ffffff',
-        plot_bgcolor: '#ffffff',
+        paper_bgcolor: theme.surface,
+        plot_bgcolor: theme.surface,
         font: baseFont,
-        margin: { l: 54, r: 18, t: 22, b: 42 },
-        showlegend: Boolean(bandGap && !bandGap.isMetal),
-        legend: { orientation: 'h', y: 1.1, x: 0.02, font: { size: 11 } },
+        margin: { l: 54, r: 18, t: 26, b: 42 },
+        showlegend: Boolean((bandGap && !bandGap.isMetal) || bandData.bandsDown?.length),
+        legend: { orientation: 'h', y: 1.11, x: 0.02, font: { size: 11 } },
         xaxis: {
           tickvals: bandData.ticks.map((t) => t.position),
           ticktext: bandData.ticks.map((t) => t.label),
@@ -298,16 +309,16 @@ export default function BandDosPlots({ bandData, dosData, bandGap }: BandDosPlot
         x1: 0,
         y0: 0,
         y1: 1,
-        line: { color: '#d97706', width: 1.5, dash: 'dash' },
+        line: { color: theme.fermiLine, width: 1.35, dash: 'dash' },
       });
 
       layout = {
-        paper_bgcolor: '#ffffff',
-        plot_bgcolor: '#ffffff',
+        paper_bgcolor: theme.surface,
+        plot_bgcolor: theme.surface,
         font: baseFont,
-        margin: { l: 54, r: 18, t: 22, b: 42 },
+        margin: { l: 54, r: 18, t: 26, b: 42 },
         showlegend: true,
-        legend: { orientation: 'h', y: 1.1, x: 0.02, font: { size: 11 } },
+        legend: { orientation: 'h', y: 1.11, x: 0.02, font: { size: 11 } },
         xaxis: {
           range: [yMin, yMax],
           gridcolor: gridColor,
@@ -320,7 +331,7 @@ export default function BandDosPlots({ bandData, dosData, bandGap }: BandDosPlot
           gridcolor: gridColor,
           linecolor: axisLine,
           mirror: true,
-          zerolinecolor: '#94a3b8',
+          zerolinecolor: axisLine,
           title: { text: 'DOS (states/eV)', standoff: 6 },
         },
         shapes,
@@ -359,15 +370,18 @@ export default function BandDosPlots({ bandData, dosData, bandGap }: BandDosPlot
   ];
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="apple-segment">
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        {/* Crisp Underline Mode Tabs */}
+        <div role="tablist" aria-label="Plot mode" className="flex items-center gap-4">
           {hasBoth && (
             <button
               type="button"
+              role="tab"
+              aria-selected={mode === 'combined'}
               data-active={mode === 'combined'}
               onClick={() => setMode('combined')}
-              className="apple-segment-btn text-[11px] px-2.5"
+              className="zurich-tab pb-1 text-[12px] font-medium"
             >
               Band + DOS
             </button>
@@ -375,9 +389,11 @@ export default function BandDosPlots({ bandData, dosData, bandGap }: BandDosPlot
           {bandData && (
             <button
               type="button"
+              role="tab"
+              aria-selected={mode === 'bands'}
               data-active={mode === 'bands'}
               onClick={() => setMode('bands')}
-              className="apple-segment-btn text-[11px] px-2.5"
+              className="zurich-tab pb-1 text-[12px] font-medium"
             >
               Bands
             </button>
@@ -385,30 +401,29 @@ export default function BandDosPlots({ bandData, dosData, bandGap }: BandDosPlot
           {dosData && (
             <button
               type="button"
+              role="tab"
+              aria-selected={mode === 'dos'}
               data-active={mode === 'dos'}
               onClick={() => setMode('dos')}
-              className="apple-segment-btn text-[11px] px-2.5"
+              className="zurich-tab pb-1 text-[12px] font-medium"
             >
               DOS
             </button>
           )}
         </div>
 
-        <div className="flex items-center gap-1 flex-wrap">
+        {/* Energy Window + Zoom + Export Controls */}
+        <div className="flex items-center gap-1.5 flex-wrap">
           {presets.map((p) => (
             <button
               key={p.id}
               type="button"
+              data-active={activePreset === p.id}
               onClick={() => {
                 setEnergyWindow(p.window);
                 setActivePreset(p.id);
               }}
-              className={cn(
-                'px-2.5 py-1 rounded-full font-mono text-[11px] transition-colors',
-                activePreset === p.id
-                  ? 'bg-[#1d1d1f] text-white font-medium'
-                  : 'bg-[#f5f5f7] text-[#6e6e73] hover:bg-[#e8e8ed] hover:text-[#1d1d1f]'
-              )}
+              className="zurich-btn-recessed px-2.5 py-1 font-mono text-[11px] tabular-nums font-medium"
               title={`${p.window[0]}..${p.window[1]} eV`}
             >
               {p.label}
@@ -417,18 +432,20 @@ export default function BandDosPlots({ bandData, dosData, bandGap }: BandDosPlot
           <button
             type="button"
             onClick={() => zoomWindow(0.75)}
-            className="h-6 w-6 rounded-full bg-[#f5f5f7] hover:bg-[#e8e8ed] text-[#6e6e73] hover:text-[#1d1d1f] inline-flex items-center justify-center transition-colors"
+            className="zurich-btn-recessed h-7 w-7 inline-flex items-center justify-center"
             title="Zoom in"
+            aria-label="Zoom in"
           >
-            <ZoomIn className="h-3.5 w-3.5" />
+            <ZoomIn className="h-3.5 w-3.5" strokeWidth={1.5} />
           </button>
           <button
             type="button"
             onClick={() => zoomWindow(1.35)}
-            className="h-6 w-6 rounded-full bg-[#f5f5f7] hover:bg-[#e8e8ed] text-[#6e6e73] hover:text-[#1d1d1f] inline-flex items-center justify-center transition-colors"
+            className="zurich-btn-recessed h-7 w-7 inline-flex items-center justify-center"
             title="Zoom out"
+            aria-label="Zoom out"
           >
-            <ZoomOut className="h-3.5 w-3.5" />
+            <ZoomOut className="h-3.5 w-3.5" strokeWidth={1.5} />
           </button>
           {activePreset === 'custom' && (
             <button
@@ -437,32 +454,36 @@ export default function BandDosPlots({ bandData, dosData, bandGap }: BandDosPlot
                 setEnergyWindow(autoWindow);
                 setActivePreset('auto');
               }}
-              className="h-6 w-6 rounded-full bg-[#f5f5f7] hover:bg-[#e8e8ed] text-[#6e6e73] hover:text-[#1d1d1f] inline-flex items-center justify-center transition-colors"
+              className="zurich-btn-recessed h-7 w-7 inline-flex items-center justify-center"
               title="Reset to Auto"
+              aria-label="Reset to Auto"
             >
-              <RotateCcw className="h-3.5 w-3.5" />
+              <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.5} />
             </button>
           )}
           <button
             type="button"
             onClick={() => handleExport('svg')}
-            className="ml-1 h-6 px-2.5 rounded-full border border-[#d2d2d7] bg-white hover:bg-[#f5f5f7] text-[11px] font-medium text-[#1d1d1f] inline-flex items-center gap-1 transition-colors"
+            className="zurich-btn-secondary ml-1 h-7 px-2.5 text-[11px] font-medium inline-flex items-center gap-1"
           >
-            <Download className="h-3 w-3 text-[#6e6e73]" />
+            <Download className="h-3 w-3 text-[var(--color-ink-secondary)]" strokeWidth={1.5} />
             SVG
           </button>
           <button
             type="button"
             onClick={() => handleExport('png')}
-            className="h-6 px-2.5 rounded-full border border-[#d2d2d7] bg-white hover:bg-[#f5f5f7] text-[11px] font-medium text-[#1d1d1f] inline-flex items-center gap-1 transition-colors"
+            className="zurich-btn-secondary h-7 px-2.5 text-[11px] font-medium inline-flex items-center gap-1"
           >
-            <Download className="h-3 w-3 text-[#6e6e73]" />
+            <Download className="h-3 w-3 text-[var(--color-ink-secondary)]" strokeWidth={1.5} />
             PNG
           </button>
         </div>
       </div>
 
-      <div ref={plotRef} className="w-full h-[380px] rounded-2xl border border-black/[0.06] bg-white overflow-hidden" />
+      <div
+        ref={plotRef}
+        className="w-full h-[400px] rounded-[var(--radius-surface)] border border-[var(--color-hairline)] bg-[var(--color-surface)] overflow-hidden"
+      />
     </div>
   );
 }

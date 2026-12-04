@@ -353,13 +353,120 @@ function generateRunScript(
   return `${commands.join('\n')}\n`;
 }
 
+function generateSlurmScript(prefix: string): string {
+  return `#!/usr/bin/env bash
+#SBATCH --job-name=qc_${prefix}
+#SBATCH --nodes=1
+#SBATCH --ntasks-per-node=4
+#SBATCH --time=02:00:00
+#SBATCH --output=slurm_%j.out
+#SBATCH --error=slurm_%j.err
+
+set -euo pipefail
+
+# Uncomment and adjust for your cluster's module environment:
+# module purge
+# module load quantum-espresso
+
+export OMP_NUM_THREADS=1
+NP="\${SLURM_NTASKS:-4}"
+MPIRUN="\${MPIRUN:-srun -n $NP}" bash ./run.sh
+`;
+}
+
+function generateColabNotebook(structure: CrystalStructure, prefix: string): string {
+  const notebook = {
+    nbformat: 4,
+    nbformat_minor: 0,
+    metadata: {
+      colab: {
+        name: `run_${prefix}_quantum_espresso.ipynb`,
+        provenance: [],
+      },
+      kernelspec: {
+        name: 'python3',
+        display_name: 'Python 3',
+      },
+      language_info: {
+        name: 'python',
+      },
+    },
+    cells: [
+      {
+        cell_type: 'markdown',
+        metadata: {},
+        source: [
+          `# Quantum Compass — Run ${structure.name} (${structure.formula}) in Google Colab\n`,
+          '\n',
+          'Run this notebook top-to-bottom to install Quantum ESPRESSO on a free Linux runtime, execute your generated input bundle, and download the output files for visualization in Quantum Compass.\n',
+        ],
+      },
+      {
+        cell_type: 'code',
+        execution_count: null,
+        metadata: {},
+        outputs: [],
+        source: [
+          '# 1. Install Quantum ESPRESSO (pw.x, bands.x, dos.x)\n',
+          '!apt-get -qq update && apt-get -qq install -y quantum-espresso curl unzip\n',
+          '!pw.x --version || true\n',
+        ],
+      },
+      {
+        cell_type: 'code',
+        execution_count: null,
+        metadata: {},
+        outputs: [],
+        source: [
+          `# 2. Upload your ${prefix}_qe_bundle.zip file\n`,
+          'from google.colab import files\n',
+          'uploaded = files.upload()\n',
+          'zip_name = next(iter(uploaded.keys()))\n',
+          '!rm -rf work && mkdir -p work && unzip -o "$zip_name" -d work\n',
+        ],
+      },
+      {
+        cell_type: 'code',
+        execution_count: null,
+        metadata: {},
+        outputs: [],
+        source: [
+          '# 3. Download SSSP pseudopotentials and execute Quantum ESPRESSO\n',
+          'import glob, os\n',
+          'bundle_dirs = [d for d in glob.glob("work/*") if os.path.isdir(d)]\n',
+          'work_dir = bundle_dirs[0] if bundle_dirs else "work"\n',
+          'os.chdir(work_dir)\n',
+          '!chmod +x *.sh && ./download_pp.sh && NP=2 MPIRUN="mpirun --allow-run-as-root -np 2" ./run.sh\n',
+        ],
+      },
+      {
+        cell_type: 'code',
+        execution_count: null,
+        metadata: {},
+        outputs: [],
+        source: [
+          '# 4. Package output files (.out, .gnu, .dos) for upload back into Quantum Compass\n',
+          `!zip -j ../${prefix}_qe_outputs.zip *.out *.gnu *.dos 2>/dev/null || true\n`,
+          `files.download("../${prefix}_qe_outputs.zip")\n`,
+        ],
+      },
+    ],
+  };
+
+  return `${JSON.stringify(notebook, null, 2)}\n`;
+}
+
 function generateReadme(
   structure: CrystalStructure,
   config: CalculationConfig,
   prefix: string,
   files: GeneratedFile[]
 ): string {
-  const fileList = files.map((f) => `  - ${f.filename.padEnd(18)} : ${f.description}`).join('\n');
+  const fileList = files.map((f) => `  - ${f.filename.padEnd(20)} : ${f.description}`).join('\n');
+  const bandHint = config.spinPolarized
+    ? `   - ${prefix}.bands_up.dat.gnu and ${prefix}.bands_dn.dat.gnu (plus bands_up.out for k-point labels)`
+    : `   - ${prefix}.bands.dat.gnu (and optionally bands.out for exact k-point labels)`;
+
   return `Quantum Compass — Quantum ESPRESSO Calculation Bundle
 =====================================================
 
@@ -374,21 +481,27 @@ Files Included
 --------------
 ${fileList}
 
-Quick Start (Linux / macOS / HPC Cluster)
------------------------------------------
-1. Make scripts executable:
-   chmod +x download_pp.sh run.sh
+Option A — Local Linux / macOS
+------------------------------
+1. chmod +x download_pp.sh run.sh
+2. ./download_pp.sh
+3. NP=4 ./run.sh
 
-2. Download SSSP pseudopotentials into ./pseudo/:
-   ./download_pp.sh
+Option B — HPC Cluster (Slurm)
+------------------------------
+1. Edit partition/module lines in submit_slurm.sh
+2. sbatch submit_slurm.sh
 
-3. Run the Quantum ESPRESSO workflow (adjust NP for your CPU cores):
-   NP=4 ./run.sh
+Option C — Zero-Install Google Colab
+------------------------------------
+1. Open run_in_colab.ipynb in Google Colab (https://colab.research.google.com)
+2. Run all cells and upload this .zip bundle when prompted
 
-4. Visualize your results:
-   Return to Quantum Compass -> Step 4 (Outputs & Plots) and upload:
+Visualize Results
+-----------------
+Drag all generated output files directly into Quantum Compass -> Electronic Structure:
    - scf.out
-   - ${prefix}.bands.dat.gnu (and optionally bands.out for exact k-point labels)
+${bandHint}
    - ${prefix}.dos
 `;
 }
@@ -504,10 +617,24 @@ export function generateQEBundle(
   });
 
   files.push({
+    filename: 'submit_slurm.sh',
+    content: generateSlurmScript(prefix),
+    program: 'shell',
+    description: 'Slurm HPC batch job submission template',
+  });
+
+  files.push({
+    filename: 'run_in_colab.ipynb',
+    content: generateColabNotebook(structure, prefix),
+    program: 'doc',
+    description: 'Zero-install Google Colab notebook to run QE in the browser',
+  });
+
+  files.push({
     filename: 'README.txt',
     content: generateReadme(structure, config, prefix, files),
     program: 'doc',
-    description: 'Quick-start instructions for running on Linux/macOS/HPC',
+    description: 'Quick-start instructions for Local, Slurm HPC, and Google Colab',
   });
 
   return {

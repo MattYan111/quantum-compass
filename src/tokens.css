@@ -1,0 +1,93 @@
+/* Quantum Compass — Zürich Specimen Design Tokens (mapped from design-tokens.json) */
+
+:root {
+  /* Core Neutral Architecture (85–90%) */
+  --color-canvas: #EAECEF;
+  --color-surface: #FFFFFF;
+  --color-surface-recessed: #F4F5F7;
+  --color-surface-hover: #E2E5EA;
+
+  /* Ink Hierarchy */
+  --color-ink-primary: #131517;
+  --color-ink-secondary: #4F555E;
+  --color-ink-muted: #7E8590;
+
+  /* Hairlines */
+  --color-hairline: rgba(19, 21, 23, 0.10);
+  --color-hairline-strong: rgba(19, 21, 23, 0.22);
+
+  /* Single Functional Accent (Laser Ruby) */
+  --color-accent: #A61C3C;
+  --color-accent-hover: #8C1632;
+  --color-accent-soft: rgba(166, 28, 60, 0.08);
+  --color-accent-foreground: #FFFFFF;
+
+  /* Semantic Status */
+  --color-success: #1E6B47;
+  --color-success-soft: #EAF4EE;
+  --color-warning: #8A5A00;
+  --color-warning-soft: #FBF4E4;
+  --color-danger: #A61C3C;
+  --color-danger-soft: #FAECEF;
+
+  /* Scientific Plot Tokens */
+  --color-plot-band-primary: #131517;
+  --color-plot-band-secondary: #5C6470;
+  --color-plot-dos-primary: #A61C3C;
+  --color-plot-dos-fill: rgba(166, 28, 60, 0.10);
+  --color-plot-spin-down-fill: rgba(92, 100, 112, 0.12);
+  --color-plot-fermi: #A61C3C;
+  --color-plot-grid: #EDF0F3;
+  --color-plot-axis: #C5CAD2;
+
+  /* Typography */
+  --font-heading: "Helvetica Neue", "Noto Sans CJK SC", "Source Han Sans SC", "Noto Sans SC", "PingFang SC", sans-serif;
+  --font-body: "Times New Roman", "Noto Serif CJK SC", "Source Han Serif SC", "Noto Serif SC", "Songti SC", serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+
+  /* Spacing Grid (4px base) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 28px;
+  --space-8: 32px;
+  --container-wide: 1280px;
+
+  /* Shape (Architectural 2px) */
+  --radius-control: 2px;
+  --radius-surface: 2px;
+  --radius-modal: 4px;
+
+  /* Motion */
+  --duration-fast: 150ms;
+  --ease-studio: cubic-bezier(0.2, 0, 0, 1);
+
+  /* Radix / Tailwind semantic bridge */
+  --background: 216 12% 92%;
+  --foreground: 210 10% 8%;
+  --card: 0 0% 100%;
+  --card-foreground: 210 10% 8%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 210 10% 8%;
+  --primary: 346 71% 38%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 220 14% 96%;
+  --secondary-foreground: 210 10% 8%;
+  --muted: 220 14% 96%;
+  --muted-foreground: 216 9% 34%;
+  --accent: 346 71% 38%;
+  --accent-foreground: 0 0% 100%;
+  --destructive: 346 71% 38%;
+  --destructive-foreground: 0 0% 100%;
+  --warning: 39 100% 27%;
+  --warning-foreground: 0 0% 100%;
+  --success: 152 56% 27%;
+  --success-foreground: 0 0% 100%;
+  --border: 215 11% 84%;
+  --input: 215 11% 82%;
+  --ring: 346 71% 38%;
+  --radius: 2px;
+}
