@@ -5,15 +5,18 @@ node_modules/
 dist/
 dist-ssr/
 
-# Local environment secrets
+# Local environment & Cloudflare Worker secrets
 .env
 .env.local
 .env.*.local
+.dev.vars
+.dev.vars.*
 
 # Logs & caches
 *.log
 npm-debug.log*
 .vite/
+.wrangler/
 coverage/
 
 # Editor / OS

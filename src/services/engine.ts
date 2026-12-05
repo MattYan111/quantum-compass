@@ -11,8 +11,8 @@ import { generateQEBundle, createZipBlob } from '@/core/qeGenerator';
 import { parseQEOutputs, QEOutputUploadPayload } from '@/core/qeParser';
 
 /**
- * Clean async engine interface so Phase 1 runs 100% locally in-browser (free Cloudflare Pages),
- * while Phase 2 (Cloudflare Pages Functions for Materials Project + LLM) and Phase 3
+ * Clean async engine interface so Phase 1 runs 100% locally in-browser (Cloudflare Workers Static Assets),
+ * while Phase 2 (Cloudflare Workers `/api/*` endpoints for Materials Project + AI diagnostics) and Phase 3
  * (optional Python FastAPI + pymatgen/seekpath backend) drop in without rewriting UI code.
  */
 export interface ScienceEngine {

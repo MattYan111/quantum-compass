@@ -21,12 +21,12 @@ npm test         # Run physics & parser unit tests
 npm run build    # Production build -> dist/
 ```
 
-## Deploy on Cloudflare Pages
+## Deploy on Cloudflare Workers
 
-Connect this repository in **Cloudflare Dashboard → Workers & Pages → Pages**:
+Connect this repository in **Cloudflare Dashboard → Workers & Pages → Create → Import a repository**:
 
 - **Build command**: `npm run build`
-- **Build output directory**: `dist`
+- **Deploy command**: `npx wrangler deploy` (default, reads [`wrangler.jsonc`](./wrangler.jsonc))
 
 ## Design System
 
