@@ -2,6 +2,8 @@
 
 A clean, physically verified **Quantum ESPRESSO** workflow studio for crystal structure inspection, SSSP input generation, and interactive band/DOS analysis — built with the **Zürich Specimen** editorial scientific design system.
 
+**Live Demo:** https://quantum-compass.dxzlz2008.workers.dev/
+
 ![Quantum Compass — Zürich Specimen Workflow Studio](./docs/screenshot-desktop.png)
 
 ## Highlights

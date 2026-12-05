@@ -130,7 +130,10 @@ export default function Home() {
               </span>
             </div>
 
-            <nav aria-label="Reference Calculations" className="flex items-center gap-3 sm:gap-5 h-14 overflow-x-auto">
+            <nav
+              aria-label="Reference Calculations"
+              className="flex items-center gap-3 sm:gap-5 h-14 overflow-x-auto overflow-y-hidden no-scrollbar sm:overflow-visible"
+            >
               <span className="text-[12px] text-[var(--color-ink-muted)] hidden md:inline whitespace-nowrap">
                 QE Demos
               </span>
@@ -177,7 +180,7 @@ export default function Home() {
 
         {/* Interactive Workflow Navigation Strip */}
         <div className="zurich-subnav">
-          <div className="max-w-[1280px] mx-auto px-6 h-10 flex items-center justify-between gap-4 overflow-x-auto">
+          <div className="max-w-[1280px] mx-auto px-6 h-10 flex items-center justify-between gap-4 overflow-x-auto overflow-y-hidden no-scrollbar">
             {WORKFLOW_STEPS.map((step, idx) => {
               const done = step.id < currentMilestone || (step.id === 5 && Boolean(result));
               const active = step.id === currentMilestone && !done;
