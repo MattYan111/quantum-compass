@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Check } from 'lucide-react';
+import { Check, MessageSquare } from 'lucide-react';
 import {
   CalculationConfig,
   CrystalStructure,
@@ -38,6 +38,7 @@ export default function Home() {
   const [activeDemoId, setActiveDemoId] = useState<string | null>(null);
   const [resetToken, setResetToken] = useState(0);
   const [customMpKey, setCustomMpKey] = useState('');
+  const [assistantOpen, setAssistantOpen] = useState(false);
   const [capabilities, setCapabilities] = useState<BackendCapabilities>({
     mpEnabled: false,
     llmEnabled: false,
@@ -52,6 +53,17 @@ export default function Home() {
     return () => {
       cancelled = true;
     };
+  }, []);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setAssistantOpen((v) => !v);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
   useEffect(() => {
@@ -196,7 +208,20 @@ export default function Home() {
               </div>
             </nav>
 
-            <div className="flex items-center gap-4 sm:gap-5 text-[12px] sm:text-[13px] shrink-0">
+            <div className="flex items-center gap-3 sm:gap-4 text-[12px] sm:text-[13px] shrink-0">
+              <button
+                type="button"
+                onClick={() => setAssistantOpen((v) => !v)}
+                aria-expanded={assistantOpen}
+                title="Open Assistant (⌘K)"
+                className={cn(
+                  'h-8 px-2.5 sm:px-3 inline-flex items-center gap-1.5 text-[12px] font-medium',
+                  assistantOpen ? 'zurich-btn-primary' : 'zurich-btn-secondary'
+                )}
+              >
+                <MessageSquare className="h-3.5 w-3.5" strokeWidth={1.5} />
+                <span className="hidden sm:inline">Assistant</span>
+              </button>
               <button
                 type="button"
                 onClick={handleResetWorkflow}
@@ -209,7 +234,7 @@ export default function Home() {
                 href="https://www.quantum-espresso.org/Doc/INPUT_PW.html"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-[var(--color-accent)] hover:underline underline-offset-4 hidden sm:inline font-medium"
+                className="text-[var(--color-accent)] hover:underline underline-offset-4 hidden md:inline font-medium"
               >
                 QE Docs
               </a>
@@ -267,7 +292,7 @@ export default function Home() {
       </header>
 
       {/* Main Content */}
-      <main className="max-w-[1280px] w-full mx-auto px-6 pt-8 pb-14 flex-1 space-y-6">
+      <main className="max-w-[1280px] w-full mx-auto px-6 pt-8 pb-14 flex-1 space-y-8">
         {/* Typographic Specimen Masthead (Scale Contrast Directly on Alabaster Canvas) */}
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end">
           <div className="lg:col-span-7 space-y-2">
@@ -314,18 +339,6 @@ export default function Home() {
           </div>
         </section>
 
-        {/* Restored Natural-Language Assistant & Materials Project Command Bar */}
-        <AssistantPanel
-          structure={structure}
-          config={config}
-          issues={issues}
-          result={result}
-          capabilities={capabilities}
-          customMpKey={customMpKey}
-          onStructureSelect={handleStructureSelect}
-          onApplyConfigPatch={handleApplyConfigPatch}
-        />
-
         {/* Asymmetric 5 : 7 Two-Column Workspace */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <div className="lg:col-span-5 space-y-6">
@@ -370,6 +383,20 @@ export default function Home() {
           </div>
         </div>
       </main>
+
+      {/* Optional Right-Side Assistant Drawer */}
+      <AssistantPanel
+        open={assistantOpen}
+        onClose={() => setAssistantOpen(false)}
+        structure={structure}
+        config={config}
+        issues={issues}
+        result={result}
+        capabilities={capabilities}
+        customMpKey={customMpKey}
+        onStructureSelect={handleStructureSelect}
+        onApplyConfigPatch={handleApplyConfigPatch}
+      />
     </div>
   );
 }

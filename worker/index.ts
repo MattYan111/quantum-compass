@@ -66,7 +66,7 @@ function getCapabilities(env: WorkerEnv) {
     mpEnabled: Boolean(env.MP_API_KEY),
     llmEnabled: hasOpenAICompat || hasGemini,
     llmProvider: hasOpenAICompat
-      ? env.LLM_MODEL || 'openai-compatible'
+      ? env.LLM_MODEL || 'deepseek-flash'
       : hasGemini
         ? env.GEMINI_MODEL || 'gemini-2.5-flash'
         : null,
@@ -207,10 +207,28 @@ async function handleChat(request: Request, env: WorkerEnv): Promise<Response> {
   const systemPrompt = buildSystemPrompt(body.context);
   const recentHistory = (body.history || []).slice(-6);
 
-  // 1. OpenAI-compatible provider (OpenAI, DeepSeek, OpenRouter, SiliconFlow, Groq, etc.)
+  // 1. DeepSeek Flash (default) or any custom OpenAI-compatible endpoint via LLM_BASE_URL / LLM_MODEL
   if (env.LLM_API_KEY) {
-    const baseUrl = (env.LLM_BASE_URL || 'https://api.openai.com/v1').replace(/\/+$/, '');
-    const model = env.LLM_MODEL || 'gpt-4o-mini';
+    const baseUrl = (env.LLM_BASE_URL || 'https://api.deepseek.com').replace(/\/+$/, '');
+    const model = env.LLM_MODEL || 'deepseek-flash';
+    const isDeepSeek = baseUrl.includes('deepseek.com') || model.toLowerCase().startsWith('deepseek');
+
+    const requestBody: Record<string, unknown> = {
+      model,
+      max_tokens: 1024,
+      messages: [
+        { role: 'system', content: systemPrompt },
+        ...recentHistory.map((m) => ({ role: m.role, content: m.content })),
+        { role: 'user', content: message },
+      ],
+    };
+
+    if (isDeepSeek) {
+      // Disable deep chain-of-thought by default on deepseek-flash for fast, crisp interactive answers
+      requestBody.thinking = { type: 'disabled' };
+    } else {
+      requestBody.temperature = 0.25;
+    }
 
     try {
       const upstream = await fetch(`${baseUrl}/chat/completions`, {
@@ -219,16 +237,7 @@ async function handleChat(request: Request, env: WorkerEnv): Promise<Response> {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${env.LLM_API_KEY}`,
         },
-        body: JSON.stringify({
-          model,
-          temperature: 0.25,
-          max_tokens: 600,
-          messages: [
-            { role: 'system', content: systemPrompt },
-            ...recentHistory.map((m) => ({ role: m.role, content: m.content })),
-            { role: 'user', content: message },
-          ],
-        }),
+        body: JSON.stringify(requestBody),
       });
 
       if (!upstream.ok) {

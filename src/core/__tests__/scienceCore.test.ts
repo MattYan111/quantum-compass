@@ -505,19 +505,20 @@ describe('Phase 2: Materials Project Normalizer, Assistant Regex Engine & Worker
 
     const qa = parseAssistantPrompt('Why does SCF not converge?', si, cfg);
     expect(qa.reply).toContain('mixing_beta');
+    expect(qa.shouldEscalateToLLM).toBe(true);
+    expect(paramCmd.shouldEscalateToLLM).toBe(false);
   });
 
-  it('Worker API reports capabilities accurately and handles unconfigured keys gracefully', async () => {
+  it('Worker API defaults LLM_API_KEY to deepseek-flash and handles unconfigured keys gracefully', async () => {
     const capRes = await handleApiRequest(new Request('https://quantum-compass.mattyanxx.com/api/capabilities'), {
       MP_API_KEY: 'test-mp-key',
-      LLM_API_KEY: 'test-llm-key',
-      LLM_MODEL: 'gpt-4o-mini',
+      LLM_API_KEY: 'sk-deepseek-test',
     });
     expect(capRes.status).toBe(200);
     const caps = (await capRes.json()) as { mpEnabled: boolean; llmEnabled: boolean; llmProvider: string };
     expect(caps.mpEnabled).toBe(true);
     expect(caps.llmEnabled).toBe(true);
-    expect(caps.llmProvider).toBe('gpt-4o-mini');
+    expect(caps.llmProvider).toBe('deepseek-flash');
 
     const unconfMp = await handleApiRequest(
       new Request('https://quantum-compass.mattyanxx.com/api/mp/search?q=TiO2'),

@@ -350,12 +350,22 @@ export function parseAssistantPrompt(
   }
 
   const handledLocally = Boolean(conceptAnswer || matchedPreset || shouldSearchMP || hasPatch || triggerGenerate);
+  const isNaturalQuestion =
+    /\?|？|\b(what|why|how|explain|compare|recommend|should|difference|meaning|help|debug)\b|什么|为什么|怎么|区别|推荐|解释|帮我|报错|不收敛|分析/i.test(
+      input
+    );
 
   if (!handledLocally) {
     parts.push(
-      'No local regex rule matched directly. Try a chemical formula or mp-id (e.g. "TiO2", "mp-149"), parameter command (e.g. "bands ecutwfc=60 k-grid 12x12x12"), or configure an LLM API key in Cloudflare Workers for open-ended AI answers.'
+      'Try a chemical formula or mp-id (e.g. "TiO2", "mp-149"), a parameter command (e.g. "bands ecutwfc=60 k-grid 12x12x12"), or ask any Quantum ESPRESSO question.'
     );
   }
+
+  // 3-tier dispatch:
+  // Tier 1 (pure command / preset): instant local regex, no LLM needed
+  // Tier 2 (MP formula / mp-id): structured /api/mp/search query
+  // Tier 3 (question / troubleshooting / open-ended): route to DeepSeek Flash (/api/chat) with local glossary fallback
+  const shouldEscalateToLLM = !handledLocally || isNaturalQuestion;
 
   return {
     reply: parts.join(' '),
@@ -364,8 +374,7 @@ export function parseAssistantPrompt(
     configPatch: hasPatch ? patch : undefined,
     patchSummary: hasPatch ? patchSummary : undefined,
     triggerGenerate,
-    // Escalate to LLM if user asked an open-ended question not handled by a pure command, or if local parser had no match
-    shouldEscalateToLLM: !handledLocally || (Boolean(conceptAnswer) && input.length > 28),
+    shouldEscalateToLLM,
     tags,
   };
 }

@@ -36,9 +36,9 @@ Connect this repository in **Cloudflare Dashboard → Workers & Pages → Create
 | Secret | Purpose |
 | :--- | :--- |
 | `MP_API_KEY` | Enables `/api/mp/search` for one-click Materials Project crystal imports ([get free key](https://next-gen.materialsproject.org/api)) |
-| `LLM_API_KEY` | Enables `/api/chat` with any OpenAI-compatible provider (OpenAI, DeepSeek, OpenRouter, etc.) |
-| `LLM_BASE_URL` | Optional custom OpenAI-compatible base URL (defaults to `https://api.openai.com/v1`) |
-| `LLM_MODEL` | Optional model name (defaults to `gpt-4o-mini`) |
+| `LLM_API_KEY` | Enables `/api/chat` (defaults to **DeepSeek `deepseek-flash`** at `https://api.deepseek.com`) |
+| `LLM_BASE_URL` | Optional custom OpenAI-compatible base URL (defaults to `https://api.deepseek.com`) |
+| `LLM_MODEL` | Optional model override (defaults to `deepseek-flash`) |
 | `GEMINI_API_KEY` | Alternative native Google Gemini key (optional `GEMINI_MODEL`, defaults to `gemini-2.5-flash`) |
 
 ## Design System
