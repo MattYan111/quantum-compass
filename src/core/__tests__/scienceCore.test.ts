@@ -15,6 +15,9 @@ import {
 } from '../qeParser';
 import { DEMO_DATASETS } from '../demos';
 import { computeAutoEnergyWindow, computeFullEnergyWindow } from '../plotRange';
+import { classifyMPQuery, mpDocToCrystalStructure } from '../materialsProject';
+import { parseAssistantPrompt } from '../assistant';
+import { handleApiRequest } from '../../../worker/index';
 
 describe('Preset Crystal Structures & Bravais Conventions', () => {
   it('all 13 presets pass default validation with zero errors', () => {
@@ -437,4 +440,106 @@ high-symmetry point:  0.5000 0.0000 0.5000   x coordinate   1.0000
     expect(nb.cells.length).toBeGreaterThanOrEqual(4);
   });
 });
+
+describe('Phase 2: Materials Project Normalizer, Assistant Regex Engine & Worker API', () => {
+  it('classifies Materials Project queries into material_id, chemsys, and formula', () => {
+    expect(classifyMPQuery('mp-149')).toEqual({ kind: 'material_id', value: 'mp-149' });
+    expect(classifyMPQuery('MP-ft')).toEqual({ kind: 'material_id', value: 'mp-ft' });
+    expect(classifyMPQuery('Fe-O')).toEqual({ kind: 'chemsys', value: 'Fe-O' });
+    expect(classifyMPQuery('TiO2')).toEqual({ kind: 'formula', value: 'TiO2' });
+  });
+
+  it('normalizes Materials Project SummaryDoc into native CrystalStructure with ibrav=0 and latticeVectors', () => {
+    const normalized = mpDocToCrystalStructure({
+      material_id: 'mp-2657',
+      formula_pretty: 'TiO2',
+      symmetry: { crystal_system: 'Tetragonal', symbol: 'P4_2/mnm', number: 136 },
+      band_gap: 1.82,
+      is_metal: false,
+      is_magnetic: false,
+      energy_above_hull: 0.0,
+      nsites: 6,
+      theoretical: false,
+      structure: {
+        lattice: {
+          matrix: [
+            [4.594, 0, 0],
+            [0, 4.594, 0],
+            [0, 0, 2.959],
+          ],
+        },
+        sites: [
+          { species: [{ element: 'Ti', occu: 1 }], abc: [0, 0, 0] },
+          { species: [{ element: 'O', occu: 1 }], abc: [0.305, 0.305, 0] },
+        ],
+      },
+    });
+
+    expect(normalized).not.toBeNull();
+    expect(normalized!.materialId).toBe('mp-2657');
+    expect(normalized!.structure.source).toBe('materials_project');
+    expect(normalized!.structure.ibrav).toBe(0);
+    expect(normalized!.structure.category).toBe('semiconductor');
+    expect(normalized!.structure.latticeParams.a).toBeCloseTo(4.594, 3);
+    expect(normalized!.structure.latticeParams.c).toBeCloseTo(2.959, 3);
+    expect(normalized!.structure.elements).toEqual(['Ti', 'O']);
+    expect(normalized!.structure.sites).toHaveLength(2);
+  });
+
+  it('parses bilingual regex parameter commands, MP formulas, and QE physics questions', () => {
+    const si = PRESET_STRUCTURES.si;
+    const cfg = buildDefaultConfig(si);
+
+    const paramCmd = parseAssistantPrompt('bands ecutwfc=60 k-grid 12x12x12 nspin=2', si, cfg);
+    expect(paramCmd.configPatch?.workflow).toBe('bands_dos');
+    expect(paramCmd.configPatch?.ecutwfc).toBe(60);
+    expect(paramCmd.configPatch?.ecutrho).toBe(480);
+    expect(paramCmd.configPatch?.kpoints).toEqual([12, 12, 12]);
+    expect(paramCmd.configPatch?.spinPolarized).toBe(true);
+
+    const mpCmd = parseAssistantPrompt('Search BaTiO3 on Materials Project', si, cfg);
+    expect(mpCmd.mpSearchQuery).toBe('BaTiO3');
+
+    const cnPreset = parseAssistantPrompt('加载石墨烯 2D 结构', si, cfg);
+    expect(cnPreset.matchedPreset?.id).toBe('graphene');
+
+    const qa = parseAssistantPrompt('Why does SCF not converge?', si, cfg);
+    expect(qa.reply).toContain('mixing_beta');
+  });
+
+  it('Worker API reports capabilities accurately and handles unconfigured keys gracefully', async () => {
+    const capRes = await handleApiRequest(new Request('https://quantum-compass.mattyanxx.com/api/capabilities'), {
+      MP_API_KEY: 'test-mp-key',
+      LLM_API_KEY: 'test-llm-key',
+      LLM_MODEL: 'gpt-4o-mini',
+    });
+    expect(capRes.status).toBe(200);
+    const caps = (await capRes.json()) as { mpEnabled: boolean; llmEnabled: boolean; llmProvider: string };
+    expect(caps.mpEnabled).toBe(true);
+    expect(caps.llmEnabled).toBe(true);
+    expect(caps.llmProvider).toBe('gpt-4o-mini');
+
+    const unconfMp = await handleApiRequest(
+      new Request('https://quantum-compass.mattyanxx.com/api/mp/search?q=TiO2'),
+      {}
+    );
+    expect(unconfMp.status).toBe(200);
+    const mpJson = (await unconfMp.json()) as { configured: boolean; results: unknown[] };
+    expect(mpJson.configured).toBe(false);
+    expect(mpJson.results).toHaveLength(0);
+
+    const unconfChat = await handleApiRequest(
+      new Request('https://quantum-compass.mattyanxx.com/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: 'Explain k-points' }),
+      }),
+      {}
+    );
+    expect(unconfChat.status).toBe(200);
+    const chatJson = (await unconfChat.json()) as { mode: string };
+    expect(chatJson.mode).toBe('unconfigured');
+  });
+});
+
 

@@ -10,7 +10,9 @@ import {
 } from '@/core/types';
 import { PRESET_STRUCTURES, buildDefaultConfig } from '@/core/presets';
 import { DEMO_DATASETS } from '@/core/demos';
+import { BackendCapabilities } from '@/core/materialsProject';
 import { scienceEngine } from '@/services/engine';
+import { AssistantPanel } from '@/components/AssistantPanel';
 import { StructureStep } from '@/components/StructureStep';
 import { ParametersStep } from '@/components/ParametersStep';
 import { GenerateStep } from '@/components/GenerateStep';
@@ -35,6 +37,22 @@ export default function Home() {
   const [result, setResult] = useState<ParsedQEResult | null>(null);
   const [activeDemoId, setActiveDemoId] = useState<string | null>(null);
   const [resetToken, setResetToken] = useState(0);
+  const [customMpKey, setCustomMpKey] = useState('');
+  const [capabilities, setCapabilities] = useState<BackendCapabilities>({
+    mpEnabled: false,
+    llmEnabled: false,
+    llmProvider: null,
+  });
+
+  useEffect(() => {
+    let cancelled = false;
+    scienceEngine.getCapabilities().then((caps) => {
+      if (!cancelled) setCapabilities(caps);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -59,6 +77,27 @@ export default function Home() {
     setBundle(generated);
     toast.success(`Generated ${generated.files.length} files for ${structure.formula}`);
   }, [structure, config]);
+
+  const handleApplyConfigPatch = useCallback(
+    async (patch: Partial<CalculationConfig>, andGenerate = false) => {
+      const next: CalculationConfig = { ...config, ...patch };
+      if (patch.spinPolarized && Object.keys(next.startingMagnetization).length === 0) {
+        const mags: Record<string, number> = {};
+        for (const el of structure.elements) {
+          mags[el] = structure.magneticElements?.[el] ?? 0.5;
+        }
+        next.startingMagnetization = mags;
+      }
+      setConfig(next);
+      if (andGenerate) {
+        const generated = await scienceEngine.generateBundle(structure, next);
+        setBundle(generated);
+      } else {
+        setBundle(null);
+      }
+    },
+    [config, structure]
+  );
 
   const handleSelectDemo = useCallback(async (demo: DemoDataset) => {
     const preset = PRESET_STRUCTURES[demo.presetId];
@@ -186,10 +225,7 @@ export default function Home() {
               const active = step.id === currentMilestone && !done;
               return (
                 <div key={step.id} className="flex items-center flex-1 last:flex-none min-w-fit">
-                  <a
-                    href={`#${step.targetId}`}
-                    className="flex items-center gap-2 group py-1"
-                  >
+                  <a href={`#${step.targetId}`} className="flex items-center gap-2 group py-1">
                     <span
                       className={cn(
                         'h-4 w-4 rounded-[var(--radius-control)] text-[10px] font-semibold tabular-nums flex items-center justify-center transition-colors duration-150',
@@ -231,7 +267,7 @@ export default function Home() {
       </header>
 
       {/* Main Content */}
-      <main className="max-w-[1280px] w-full mx-auto px-6 pt-8 pb-14 flex-1 space-y-8">
+      <main className="max-w-[1280px] w-full mx-auto px-6 pt-8 pb-14 flex-1 space-y-6">
         {/* Typographic Specimen Masthead (Scale Contrast Directly on Alabaster Canvas) */}
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end">
           <div className="lg:col-span-7 space-y-2">
@@ -278,6 +314,18 @@ export default function Home() {
           </div>
         </section>
 
+        {/* Restored Natural-Language Assistant & Materials Project Command Bar */}
+        <AssistantPanel
+          structure={structure}
+          config={config}
+          issues={issues}
+          result={result}
+          capabilities={capabilities}
+          customMpKey={customMpKey}
+          onStructureSelect={handleStructureSelect}
+          onApplyConfigPatch={handleApplyConfigPatch}
+        />
+
         {/* Asymmetric 5 : 7 Two-Column Workspace */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <div className="lg:col-span-5 space-y-6">
@@ -285,6 +333,9 @@ export default function Home() {
               <StructureStep
                 structure={structure}
                 cifWarnings={cifWarnings}
+                capabilities={capabilities}
+                customMpKey={customMpKey}
+                onCustomMpKeyChange={setCustomMpKey}
                 onStructureSelect={handleStructureSelect}
               />
             </div>

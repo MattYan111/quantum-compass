@@ -1,7 +1,8 @@
-import { lazy, Suspense, useCallback, useState } from 'react';
-import { Upload, AlertTriangle, Loader2, ChevronDown, ChevronUp } from 'lucide-react';
+import { FormEvent, lazy, Suspense, useCallback, useState } from 'react';
+import { Upload, AlertTriangle, Loader2, ChevronDown, ChevronUp, Search, KeyRound, Check } from 'lucide-react';
 import { CrystalStructure } from '@/core/types';
 import { PRESET_LIST } from '@/core/presets';
+import { BackendCapabilities, MPMaterialSummary } from '@/core/materialsProject';
 import { scienceEngine } from '@/services/engine';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
@@ -11,18 +12,35 @@ const CrystalViewer = lazy(() => import('./CrystalViewer'));
 interface StructureStepProps {
   structure: CrystalStructure;
   cifWarnings: string[];
+  capabilities: BackendCapabilities;
+  customMpKey: string;
+  onCustomMpKeyChange: (key: string) => void;
   onStructureSelect: (structure: CrystalStructure, warnings?: string[]) => void;
 }
+
+const MP_EXAMPLES = ['TiO2', 'BaTiO3', 'LiFePO4', 'mp-149'];
 
 export function StructureStep({
   structure,
   cifWarnings,
+  capabilities,
+  customMpKey,
+  onCustomMpKeyChange,
   onStructureSelect,
 }: StructureStepProps) {
-  const [tab, setTab] = useState<'preset' | 'cif'>(structure.source === 'cif' ? 'cif' : 'preset');
+  const [tab, setTab] = useState<'preset' | 'mp' | 'cif'>(
+    structure.source === 'cif' ? 'cif' : structure.source === 'materials_project' ? 'mp' : 'preset'
+  );
   const [dragOver, setDragOver] = useState(false);
   const [parsing, setParsing] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
+
+  // Materials Project search state
+  const [mpQuery, setMpQuery] = useState('');
+  const [mpLoading, setMpLoading] = useState(false);
+  const [mpResults, setMpResults] = useState<MPMaterialSummary[]>([]);
+  const [mpError, setMpError] = useState<string | null>(null);
+  const [showKeyInput, setShowKeyInput] = useState(false);
 
   const handleCifFile = useCallback(
     async (file: File) => {
@@ -46,6 +64,36 @@ export function StructureStep({
     [onStructureSelect]
   );
 
+  const runMpSearch = useCallback(
+    async (queryStr: string) => {
+      const q = queryStr.trim();
+      if (!q) return;
+      setMpQuery(q);
+      setMpLoading(true);
+      setMpError(null);
+      try {
+        const res = await scienceEngine.searchMaterialsProject(q, customMpKey);
+        if (res.error && res.results.length === 0) {
+          setMpResults([]);
+          setMpError(res.error);
+          return;
+        }
+        setMpResults(res.results);
+        if (res.results.length === 0) {
+          setMpError(`No entries found in Materials Project for "${q}".`);
+        }
+      } finally {
+        setMpLoading(false);
+      }
+    },
+    [customMpKey]
+  );
+
+  const handleMpSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    runMpSearch(mpQuery);
+  };
+
   return (
     <section className="specimen-plate p-6 space-y-5">
       <div className="flex items-baseline justify-between gap-3">
@@ -65,7 +113,7 @@ export function StructureStep({
       <div
         role="tablist"
         aria-label="Structure source"
-        className="flex items-center gap-6 border-b border-[var(--color-hairline)]"
+        className="flex items-center gap-5 border-b border-[var(--color-hairline)] overflow-x-auto overflow-y-hidden no-scrollbar"
       >
         <button
           type="button"
@@ -73,9 +121,19 @@ export function StructureStep({
           aria-selected={tab === 'preset'}
           data-active={tab === 'preset'}
           onClick={() => setTab('preset')}
-          className="zurich-tab pb-2.5 text-[13px] font-medium"
+          className="zurich-tab pb-2.5 text-[13px] font-medium whitespace-nowrap"
         >
           Presets
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'mp'}
+          data-active={tab === 'mp'}
+          onClick={() => setTab('mp')}
+          className="zurich-tab pb-2.5 text-[13px] font-medium whitespace-nowrap"
+        >
+          Materials Project
         </button>
         <button
           type="button"
@@ -83,7 +141,7 @@ export function StructureStep({
           aria-selected={tab === 'cif'}
           data-active={tab === 'cif'}
           onClick={() => setTab('cif')}
-          className="zurich-tab pb-2.5 text-[13px] font-medium"
+          className="zurich-tab pb-2.5 text-[13px] font-medium whitespace-nowrap"
         >
           Import CIF
         </button>
@@ -119,6 +177,145 @@ export function StructureStep({
               </button>
             );
           })}
+        </div>
+      ) : tab === 'mp' ? (
+        <div className="space-y-3">
+          <form onSubmit={handleMpSubmit} className="flex items-center gap-2">
+            <div className="relative flex-1 min-w-0">
+              <Search
+                className="h-3.5 w-3.5 text-[var(--color-ink-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                strokeWidth={1.5}
+              />
+              <input
+                type="text"
+                value={mpQuery}
+                onChange={(e) => setMpQuery(e.target.value)}
+                placeholder="Formula, mp-id, or chemsys (e.g. TiO2, mp-149, Fe-O)"
+                className="zurich-field w-full h-9 pl-8 pr-3 text-[12px] font-mono placeholder:font-sans placeholder:text-[var(--color-ink-muted)]"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={mpLoading || !mpQuery.trim()}
+              className="zurich-btn-primary h-9 px-3.5 text-[12px] font-semibold inline-flex items-center gap-1.5 shrink-0"
+            >
+              {mpLoading && <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.5} />}
+              Search
+            </button>
+          </form>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {MP_EXAMPLES.map((ex) => (
+                <button
+                  key={ex}
+                  type="button"
+                  onClick={() => runMpSearch(ex)}
+                  className="zurich-btn-recessed px-2 py-0.5 font-mono text-[11px]"
+                >
+                  {ex}
+                </button>
+              ))}
+            </div>
+
+            {!capabilities.mpEnabled && (
+              <button
+                type="button"
+                onClick={() => setShowKeyInput((v) => !v)}
+                className="inline-flex items-center gap-1 text-[var(--color-ink-secondary)] hover:text-[var(--color-ink-primary)] font-medium"
+              >
+                <KeyRound className="h-3 w-3" strokeWidth={1.5} />
+                <span>{customMpKey ? 'Key Set' : 'API Key'}</span>
+              </button>
+            )}
+          </div>
+
+          {!capabilities.mpEnabled && showKeyInput && (
+            <div className="p-3 rounded-[var(--radius-control)] bg-[var(--color-surface-recessed)] space-y-2 text-[12px]">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[var(--color-ink-secondary)]">Temporary Materials Project API Key (session only)</span>
+                <a
+                  href="https://next-gen.materialsproject.org/api"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[var(--color-accent)] hover:underline underline-offset-4 font-medium"
+                >
+                  Get free key
+                </a>
+              </div>
+              <input
+                type="password"
+                value={customMpKey}
+                onChange={(e) => onCustomMpKeyChange(e.target.value)}
+                placeholder="Paste MP API key (or set MP_API_KEY secret in Cloudflare Workers)"
+                className="zurich-field w-full h-8 px-2.5 text-[12px] font-mono bg-[var(--color-surface)]"
+              />
+            </div>
+          )}
+
+          {mpError && (
+            <div className="rounded-[var(--radius-control)] bg-[var(--color-warning-soft)] px-3.5 py-2.5 text-[12px] text-[var(--color-warning)] flex items-start gap-2">
+              <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" strokeWidth={1.5} />
+              <span className="leading-relaxed">{mpError}</span>
+            </div>
+          )}
+
+          {mpResults.length > 0 && (
+            <div className="space-y-1.5 max-h-48 overflow-y-auto pr-0.5">
+              {mpResults.map((item) => {
+                const selected = structure.id === item.materialId;
+                return (
+                  <div
+                    key={item.materialId}
+                    className={cn(
+                      'flex items-center justify-between gap-2 px-3 py-2 rounded-[var(--radius-control)] border transition-colors duration-150',
+                      selected
+                        ? 'border-[var(--color-accent)] bg-[var(--color-accent-soft)]'
+                        : 'border-[var(--color-hairline)] bg-[var(--color-surface-recessed)]'
+                    )}
+                  >
+                    <div className="min-w-0 space-y-0.5">
+                      <div className="flex items-baseline gap-2 text-[13px] tabular-nums">
+                        <span className="font-semibold text-[var(--color-ink-primary)]">{item.formula}</span>
+                        <span className="font-mono text-[11px] text-[var(--color-accent)]">{item.materialId}</span>
+                        <span className="text-[11px] text-[var(--color-ink-secondary)] truncate">
+                          {item.spaceGroup}
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-3 text-[11px] text-[var(--color-ink-muted)] tabular-nums">
+                        <span>
+                          {item.isMetal
+                            ? 'Metal'
+                            : item.bandGapEv !== null
+                              ? `Eg ${item.bandGapEv.toFixed(2)} eV`
+                              : 'Gap n/a'}
+                        </span>
+                        {item.energyAboveHullEv !== null && (
+                          <span>Ehull {item.energyAboveHullEv.toFixed(3)} eV</span>
+                        )}
+                        <span>{item.nsites} sites</span>
+                        {item.isMagnetic && <span>Magnetic</span>}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onStructureSelect(item.structure, []);
+                        toast.success(`Loaded ${item.formula} (${item.materialId})`);
+                      }}
+                      className={cn(
+                        'h-7 px-2.5 text-[11px] font-medium shrink-0 inline-flex items-center gap-1',
+                        selected ? 'zurich-btn-secondary text-[var(--color-accent)]' : 'zurich-btn-primary'
+                      )}
+                    >
+                      {selected && <Check className="h-3 w-3" strokeWidth={1.8} />}
+                      {selected ? 'Active' : 'Load'}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       ) : (
         <div className="space-y-3">
