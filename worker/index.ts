@@ -5,11 +5,14 @@ import {
   MPSearchResponse,
 } from '../src/core/materialsProject';
 
+export type ReasoningEffort = 'none' | 'low' | 'high' | 'max';
+
 export interface WorkerEnv {
   MP_API_KEY?: string;
   LLM_API_KEY?: string;
   LLM_BASE_URL?: string;
   LLM_MODEL?: string;
+  LLM_REASONING_EFFORT?: string;
   GEMINI_API_KEY?: string;
   GEMINI_MODEL?: string;
   ASSETS?: { fetch(request: Request): Promise<Response> };
@@ -17,6 +20,7 @@ export interface WorkerEnv {
 
 interface ChatRequestBody {
   message?: string;
+  reasoningEffort?: ReasoningEffort;
   history?: { role: 'user' | 'assistant'; content: string }[];
   context?: {
     formula?: string;
@@ -32,6 +36,23 @@ interface ChatRequestBody {
     fermiEnergyEv?: number | null;
   };
 }
+
+const VALID_REASONING_EFFORTS = new Set<ReasoningEffort>(['none', 'low', 'high', 'max']);
+
+function resolveReasoningEffort(requested?: string, envDefault?: string): ReasoningEffort {
+  const reqNorm = (requested || '').trim().toLowerCase() as ReasoningEffort;
+  if (VALID_REASONING_EFFORTS.has(reqNorm)) return reqNorm;
+  const envNorm = (envDefault || '').trim().toLowerCase() as ReasoningEffort;
+  if (VALID_REASONING_EFFORTS.has(envNorm)) return envNorm;
+  return 'high';
+}
+
+const DEEPSEEK_MAX_TOKENS: Record<ReasoningEffort, number> = {
+  none: 4096,
+  low: 8192,
+  high: 16384,
+  max: 32768,
+};
 
 const MP_SUMMARY_FIELDS = [
   'material_id',
@@ -212,10 +233,11 @@ async function handleChat(request: Request, env: WorkerEnv): Promise<Response> {
     const baseUrl = (env.LLM_BASE_URL || 'https://api.deepseek.com').replace(/\/+$/, '');
     const model = env.LLM_MODEL || 'deepseek-flash';
     const isDeepSeek = baseUrl.includes('deepseek.com') || model.toLowerCase().startsWith('deepseek');
+    const reasoningEffort = resolveReasoningEffort(body.reasoningEffort, env.LLM_REASONING_EFFORT);
 
     const requestBody: Record<string, unknown> = {
       model,
-      max_tokens: 1024,
+      max_tokens: isDeepSeek ? DEEPSEEK_MAX_TOKENS[reasoningEffort] : 4096,
       messages: [
         { role: 'system', content: systemPrompt },
         ...recentHistory.map((m) => ({ role: m.role, content: m.content })),
@@ -224,8 +246,12 @@ async function handleChat(request: Request, env: WorkerEnv): Promise<Response> {
     };
 
     if (isDeepSeek) {
-      // Disable deep chain-of-thought by default on deepseek-flash for fast, crisp interactive answers
-      requestBody.thinking = { type: 'disabled' };
+      if (reasoningEffort === 'none') {
+        requestBody.thinking = { type: 'disabled' };
+      } else {
+        requestBody.thinking = { type: 'enabled' };
+        requestBody.reasoning_effort = reasoningEffort;
+      }
     } else {
       requestBody.temperature = 0.25;
     }
@@ -252,7 +278,7 @@ async function handleChat(request: Request, env: WorkerEnv): Promise<Response> {
       if (!reply) {
         return jsonResponse({ mode: 'error', error: 'Empty response from LLM provider.' }, 502);
       }
-      return jsonResponse({ mode: 'llm', model, reply });
+      return jsonResponse({ mode: 'llm', model, reasoningEffort, reply });
     } catch (err) {
       return jsonResponse(
         { mode: 'error', error: `LLM request failed: ${err instanceof Error ? err.message : 'network error'}` },

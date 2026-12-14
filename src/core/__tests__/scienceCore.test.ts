@@ -541,6 +541,71 @@ describe('Phase 2: Materials Project Normalizer, Assistant Regex Engine & Worker
     const chatJson = (await unconfChat.json()) as { mode: string };
     expect(chatJson.mode).toBe('unconfigured');
   });
+
+  it('Worker /api/chat defaults DeepSeek to high reasoning effort with relaxed max_tokens and honors max/none toggles', async () => {
+    const origFetch = globalThis.fetch;
+    const capturedBodies: Record<string, unknown>[] = [];
+    globalThis.fetch = (async (_input: RequestInfo | URL, init?: RequestInit) => {
+      if (init?.body && typeof init.body === 'string') {
+        capturedBodies.push(JSON.parse(init.body) as Record<string, unknown>);
+      }
+      return new Response(
+        JSON.stringify({ choices: [{ message: { content: 'Converge ecutwfc first.' } }] }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      );
+    }) as typeof fetch;
+
+    try {
+      const env = { LLM_API_KEY: 'sk-deepseek-test' };
+
+      // 1. Default -> high + 16384 max_tokens
+      const resDefault = await handleApiRequest(
+        new Request('https://quantum-compass.mattyanxx.com/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: 'How to converge Si?' }),
+        }),
+        env
+      );
+      expect(resDefault.status).toBe(200);
+      const jsonDefault = (await resDefault.json()) as { mode: string; reasoningEffort: string; model: string };
+      expect(jsonDefault.mode).toBe('llm');
+      expect(jsonDefault.model).toBe('deepseek-flash');
+      expect(jsonDefault.reasoningEffort).toBe('high');
+      expect(capturedBodies[0].thinking).toEqual({ type: 'enabled' });
+      expect(capturedBodies[0].reasoning_effort).toBe('high');
+      expect(capturedBodies[0].max_tokens).toBe(16384);
+
+      // 2. max -> 32768 max_tokens
+      await handleApiRequest(
+        new Request('https://quantum-compass.mattyanxx.com/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: 'Deep derivation', reasoningEffort: 'max' }),
+        }),
+        env
+      );
+      expect(capturedBodies[1].thinking).toEqual({ type: 'enabled' });
+      expect(capturedBodies[1].reasoning_effort).toBe('max');
+      expect(capturedBodies[1].max_tokens).toBe(32768);
+
+      // 3. none -> thinking disabled, no reasoning_effort field, 4096 max_tokens
+      await handleApiRequest(
+        new Request('https://quantum-compass.mattyanxx.com/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: 'Quick answer', reasoningEffort: 'none' }),
+        }),
+        env
+      );
+      expect(capturedBodies[2].thinking).toEqual({ type: 'disabled' });
+      expect(capturedBodies[2].reasoning_effort).toBeUndefined();
+      expect(capturedBodies[2].max_tokens).toBe(4096);
+    } finally {
+      globalThis.fetch = origFetch;
+    }
+  });
 });
+
 
 

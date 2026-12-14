@@ -11,8 +11,11 @@ import { generateQEBundle, createZipBlob } from '@/core/qeGenerator';
 import { parseQEOutputs, QEOutputUploadPayload } from '@/core/qeParser';
 import { BackendCapabilities, MPSearchResponse } from '@/core/materialsProject';
 
+export type ReasoningEffort = 'none' | 'low' | 'high' | 'max';
+
 export interface AssistantChatPayload {
   message: string;
+  reasoningEffort?: ReasoningEffort;
   history?: { role: 'user' | 'assistant'; content: string }[];
   context?: {
     formula?: string;
@@ -33,6 +36,7 @@ export interface AssistantChatResponse {
   mode: 'llm' | 'unconfigured' | 'error';
   reply?: string;
   model?: string;
+  reasoningEffort?: ReasoningEffort;
   error?: string;
 }
 

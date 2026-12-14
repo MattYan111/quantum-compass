@@ -22,6 +22,12 @@
   --color-accent-soft: rgba(166, 28, 60, 0.08);
   --color-accent-foreground: #FFFFFF;
 
+  /* Prominent Assistant CTA (Apple Blue) */
+  --color-assistant-cta: #0071E3;
+  --color-assistant-cta-hover: #0077ED;
+  --color-assistant-cta-active: #0064CC;
+  --color-assistant-cta-foreground: #FFFFFF;
+
   /* Semantic Status */
   --color-success: #1E6B47;
   --color-success-soft: #EAF4EE;

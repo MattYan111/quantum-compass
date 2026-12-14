@@ -367,7 +367,7 @@ export function AnalyzeStep({ result, onResultLoaded, resetToken = 0 }: AnalyzeS
         <div className="py-10 px-6 text-center rounded-[var(--radius-control)] bg-[var(--color-surface-recessed)]">
           <p className="font-serif text-[14px] text-[var(--color-ink-secondary)]">
             Drop QE outputs above or select a{' '}
-            <span className="font-sans font-semibold text-[var(--color-ink-primary)]">QE Demo</span> in the navigation bar.
+            <span className="font-sans font-semibold text-[var(--color-ink-primary)]">Demo</span>.
           </p>
         </div>
       )}

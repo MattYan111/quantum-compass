@@ -7,7 +7,7 @@ export default function App() {
     <TooltipProvider delayDuration={180}>
       <Toaster
         theme="light"
-        position="bottom-right"
+        position="bottom-left"
         toastOptions={{
           style: {
             borderRadius: 'var(--radius-control)',

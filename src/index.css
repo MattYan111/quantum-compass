@@ -103,6 +103,29 @@
     cursor: not-allowed;
   }
 
+  .zurich-btn-assistant {
+    background-color: var(--color-assistant-cta);
+    color: var(--color-assistant-cta-foreground);
+    border: 1px solid rgba(19, 21, 23, 0.12);
+    border-radius: var(--radius-modal);
+    transition:
+      background-color var(--duration-fast) var(--ease-studio),
+      opacity var(--duration-fast) var(--ease-studio);
+  }
+
+  .zurich-btn-assistant:hover:not(:disabled) {
+    background-color: var(--color-assistant-cta-hover);
+  }
+
+  .zurich-btn-assistant:active:not(:disabled) {
+    background-color: var(--color-assistant-cta-active);
+  }
+
+  .zurich-btn-assistant:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
   .zurich-btn-secondary {
     background-color: var(--color-surface);
     color: var(--color-ink-primary);

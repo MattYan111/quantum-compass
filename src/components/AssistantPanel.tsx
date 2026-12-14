@@ -16,9 +16,16 @@ import {
 } from '@/core/types';
 import { BackendCapabilities, MPMaterialSummary } from '@/core/materialsProject';
 import { ChatTurn, parseAssistantPrompt } from '@/core/assistant';
-import { scienceEngine } from '@/services/engine';
+import { ReasoningEffort, scienceEngine } from '@/services/engine';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
+
+const EFFORT_OPTIONS: { id: ReasoningEffort; label: string }[] = [
+  { id: 'none', label: 'Off' },
+  { id: 'low', label: 'Low' },
+  { id: 'high', label: 'High' },
+  { id: 'max', label: 'Max' },
+];
 
 interface AssistantPanelProps {
   open: boolean;
@@ -105,6 +112,7 @@ export function AssistantPanel({
   const [input, setInput] = useState('');
   const [turns, setTurns] = useState<ChatTurn[]>([]);
   const [busy, setBusy] = useState(false);
+  const [reasoningEffort, setReasoningEffort] = useState<ReasoningEffort>('high');
   const scrollRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -173,6 +181,7 @@ export function AssistantPanel({
       if (capabilities.llmEnabled && local.shouldEscalateToLLM) {
         const chatRes = await scienceEngine.chatWithAssistant({
           message: text,
+          reasoningEffort,
           history: turns.slice(-6).map((t) => ({ role: t.role, content: t.content })),
           context: {
             formula: structure.formula,
@@ -205,9 +214,9 @@ export function AssistantPanel({
 
       let content = llmReply || local.reply;
       if (!llmReply && mpResults && mpResults.length > 0) {
-        content = `Found ${mpResults.length} Materials Project candidate${mpResults.length > 1 ? 's' : ''} for "${local.mpSearchQuery}" sorted by thermodynamic stability (Ehull). Select one below to inspect in 3D.`;
+        content = `Found ${mpResults.length} Materials Project candidate${mpResults.length > 1 ? 's' : ''} for "${local.mpSearchQuery}".`;
         if (local.patchSummary && local.patchSummary.length > 0) {
-          content += ` Also extracted ${local.patchSummary.length} parameter update${local.patchSummary.length > 1 ? 's' : ''}.`;
+          content += ` Extracted ${local.patchSummary.length} parameter update${local.patchSummary.length > 1 ? 's' : ''}.`;
         }
       } else if (!llmReply && mpError && !local.matchedPreset && !local.configPatch) {
         content = mpError;
@@ -284,12 +293,17 @@ export function AssistantPanel({
       />
 
       {/* Right-hand Zürich Specimen Chat Drawer */}
-      <aside className="w-full sm:w-[420px] max-w-full h-full bg-[var(--color-surface)] border-l border-[var(--color-hairline-strong)] flex flex-col">
-        {/* Unified 20px Header */}
+      <aside className="w-full sm:w-[440px] max-w-full h-full bg-[var(--color-surface)] border-l border-[var(--color-hairline-strong)] flex flex-col">
+        {/* Clean Header */}
         <div className="h-14 px-6 border-b border-[var(--color-hairline)] flex items-center justify-between gap-3 shrink-0">
-          <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-[var(--color-ink-primary)] leading-tight">
-            Assistant
-          </h2>
+          <div className="flex items-baseline gap-2.5">
+            <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-[var(--color-ink-primary)] leading-tight">
+              Assistant
+            </h2>
+            <span className="text-[13px] font-semibold text-[var(--color-assistant-cta)]">
+              DeepSeek
+            </span>
+          </div>
 
           <div className="flex items-center gap-2">
             {turns.length > 0 && (
@@ -298,7 +312,7 @@ export function AssistantPanel({
                 onClick={() => setTurns([])}
                 title="Clear conversation"
                 aria-label="Clear conversation"
-                className="zurich-icon-box rounded-[var(--radius-control)] text-[var(--color-ink-muted)] hover:text-[var(--color-ink-primary)] hover:bg-[var(--color-surface-recessed)] transition-colors duration-150"
+                className="zurich-icon-box rounded-[var(--radius-control)] text-[var(--color-ink-secondary)] hover:text-[var(--color-ink-primary)] hover:bg-[var(--color-surface-recessed)] transition-colors duration-150 cursor-pointer"
               >
                 <Trash2 className="h-4 w-4" strokeWidth={1.5} />
               </button>
@@ -306,42 +320,69 @@ export function AssistantPanel({
             <button
               type="button"
               onClick={onClose}
-              title="Close (Esc)"
+              title="Close"
               aria-label="Close assistant"
-              className="zurich-icon-box rounded-[var(--radius-control)] text-[var(--color-ink-secondary)] hover:text-[var(--color-ink-primary)] hover:bg-[var(--color-surface-recessed)] transition-colors duration-150"
+              className="zurich-icon-box rounded-[var(--radius-control)] text-[var(--color-ink-secondary)] hover:text-[var(--color-ink-primary)] hover:bg-[var(--color-surface-recessed)] transition-colors duration-150 cursor-pointer"
             >
-              <X className="h-[18px] w-[18px]" strokeWidth={1.5} />
+              <X className="h-[18px] w-[18px]" strokeWidth={1.6} />
             </button>
+          </div>
+        </div>
+
+        {/* DeepSeek Thinking Effort Control */}
+        <div className="px-6 py-3 border-b border-[var(--color-hairline)] bg-[var(--color-surface-recessed)] flex items-center justify-between gap-3 shrink-0">
+          <span className="text-[13px] font-semibold text-[var(--color-ink-secondary)]">
+            Thinking
+          </span>
+          <div
+            role="radiogroup"
+            aria-label="DeepSeek thinking effort"
+            className="inline-flex items-center gap-1"
+          >
+            {EFFORT_OPTIONS.map((opt) => {
+              const active = reasoningEffort === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => setReasoningEffort(opt.id)}
+                  className={cn(
+                    'h-8 px-3 text-[13px] font-medium rounded-[var(--radius-control)] border transition-colors duration-150 cursor-pointer',
+                    active
+                      ? 'bg-[var(--color-assistant-cta)] text-[var(--color-assistant-cta-foreground)] border-[var(--color-assistant-cta)]'
+                      : 'bg-[var(--color-surface)] text-[var(--color-ink-primary)] border-[var(--color-hairline-strong)] hover:bg-[var(--color-surface-hover)]'
+                  )}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
           </div>
         </div>
 
         {/* Scrollable Chat Thread */}
         <div ref={scrollRef} className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
           {turns.length === 0 ? (
-            <div className="space-y-6 pt-2">
-              <p className="font-serif text-[14px] leading-[1.7] text-[var(--color-ink-secondary)]">
-                Search Materials Project structures, apply Quantum ESPRESSO parameter commands, or ask physics and convergence questions about your active crystal ({structure.formula}).
-              </p>
-
-              <div className="space-y-2">
-                {STARTER_PROMPTS.map((q) => (
-                  <button
-                    key={q}
-                    type="button"
-                    onClick={() => runPrompt(q)}
-                    className="w-full text-left px-3.5 py-2.5 rounded-[var(--radius-control)] bg-[var(--color-surface-recessed)] hover:bg-[var(--color-surface-hover)] text-[13px] text-[var(--color-ink-primary)] transition-colors duration-150"
-                  >
-                    {q}
-                  </button>
-                ))}
-              </div>
+            <div className="space-y-2.5 pt-1">
+              {STARTER_PROMPTS.map((q) => (
+                <button
+                  key={q}
+                  type="button"
+                  onClick={() => runPrompt(q)}
+                  className="zurich-btn-secondary w-full text-left px-4 py-3 text-[13px] font-medium cursor-pointer"
+                >
+                  {q}
+                </button>
+              ))}
             </div>
           ) : (
             <>
               {turns.map((turn) =>
                 turn.role === 'user' ? (
                   <div key={turn.id} className="flex justify-end">
-                    <div className="max-w-[85%] px-3.5 py-2.5 rounded-[var(--radius-control)] bg-[var(--color-ink-primary)] text-[var(--color-surface)] text-[13px] leading-relaxed whitespace-pre-wrap">
+                    <div className="max-w-[85%] px-3.5 py-2.5 rounded-[var(--radius-control)] bg-[var(--color-ink-primary)] text-[var(--color-surface)] text-[14px] leading-relaxed whitespace-pre-wrap">
                       {turn.content}
                     </div>
                   </div>
@@ -350,8 +391,8 @@ export function AssistantPanel({
                     <FormattedReply text={turn.content} />
 
                     {turn.mpError && turn.mpError !== turn.content && (
-                      <div className="rounded-[var(--radius-control)] bg-[var(--color-warning-soft)] px-3 py-2 text-[12px] text-[var(--color-warning)] flex items-start gap-2">
-                        <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" strokeWidth={1.5} />
+                      <div className="rounded-[var(--radius-control)] bg-[var(--color-warning-soft)] px-3 py-2 text-[13px] text-[var(--color-warning)] flex items-start gap-2">
+                        <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" strokeWidth={1.5} />
                         <span className="leading-relaxed">{turn.mpError}</span>
                       </div>
                     )}
@@ -359,11 +400,11 @@ export function AssistantPanel({
                     {/* Built-in Preset Action */}
                     {turn.presetSuggestion && (
                       <div className="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-[var(--radius-control)] bg-[var(--color-surface-recessed)] border border-[var(--color-hairline)]">
-                        <div className="min-w-0 text-[12px] tabular-nums">
+                        <div className="min-w-0 text-[13px] tabular-nums">
                           <div className="font-semibold text-[var(--color-ink-primary)] truncate">
                             {turn.presetSuggestion.formula} {turn.presetSuggestion.name}
                           </div>
-                          <div className="text-[11px] font-mono text-[var(--color-ink-muted)]">
+                          <div className="text-[12px] font-mono text-[var(--color-ink-secondary)]">
                             {turn.presetSuggestion.spaceGroup}
                           </div>
                         </div>
@@ -371,7 +412,7 @@ export function AssistantPanel({
                           type="button"
                           onClick={() => handleLoadStructureFromTurn(turn.id, turn.presetSuggestion!)}
                           className={cn(
-                            'h-7 px-3 text-[12px] font-medium inline-flex items-center gap-1 shrink-0',
+                            'h-8 px-3 text-[13px] font-medium inline-flex items-center gap-1 shrink-0 cursor-pointer',
                             turn.appliedPresetId === turn.presetSuggestion.id
                               ? 'zurich-btn-secondary text-[var(--color-success)]'
                               : 'zurich-btn-primary'
@@ -387,22 +428,22 @@ export function AssistantPanel({
 
                     {/* Live Materials Project Candidates */}
                     {turn.mpResults && turn.mpResults.length > 0 && (
-                      <div className="space-y-1.5">
+                      <div className="space-y-2">
                         {turn.mpResults.map((item) => {
                           const loaded = turn.appliedPresetId === item.materialId;
                           return (
                             <div
                               key={item.materialId}
-                              className="flex items-center justify-between gap-2.5 px-3 py-2 rounded-[var(--radius-control)] bg-[var(--color-surface-recessed)] border border-[var(--color-hairline)]"
+                              className="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-[var(--radius-control)] bg-[var(--color-surface-recessed)] border border-[var(--color-hairline)]"
                             >
-                              <div className="min-w-0 text-[12px] tabular-nums space-y-0.5">
+                              <div className="min-w-0 text-[13px] tabular-nums space-y-0.5">
                                 <div className="flex items-baseline gap-2">
                                   <span className="font-semibold text-[var(--color-ink-primary)]">{item.formula}</span>
-                                  <span className="font-mono text-[11px] text-[var(--color-accent)]">
+                                  <span className="font-mono text-[12px] text-[var(--color-accent)]">
                                     {item.materialId}
                                   </span>
                                 </div>
-                                <div className="flex flex-wrap items-center gap-x-2.5 text-[11px] text-[var(--color-ink-muted)]">
+                                <div className="flex flex-wrap items-center gap-x-2.5 text-[12px] text-[var(--color-ink-secondary)]">
                                   <span>{item.spaceGroup}</span>
                                   <span>
                                     {item.isMetal
@@ -420,11 +461,11 @@ export function AssistantPanel({
                                 type="button"
                                 onClick={() => handleLoadStructureFromTurn(turn.id, item.structure)}
                                 className={cn(
-                                  'h-7 px-2.5 text-[11px] font-medium inline-flex items-center gap-1 shrink-0',
+                                  'h-8 px-3 text-[12px] font-medium inline-flex items-center gap-1 shrink-0 cursor-pointer',
                                   loaded ? 'zurich-btn-secondary text-[var(--color-success)]' : 'zurich-btn-primary'
                                 )}
                               >
-                                {loaded && <Check className="h-3 w-3" strokeWidth={1.8} />}
+                                {loaded && <Check className="h-3.5 w-3.5" strokeWidth={1.8} />}
                                 {loaded ? 'Loaded' : 'Load'}
                               </button>
                             </div>
@@ -436,14 +477,14 @@ export function AssistantPanel({
                     {/* Regex Parameter Patch Action */}
                     {turn.configPatch && turn.patchSummary && turn.patchSummary.length > 0 && (
                       <div className="px-3.5 py-3 rounded-[var(--radius-control)] bg-[var(--color-surface-recessed)] border border-[var(--color-hairline)] space-y-2.5">
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] tabular-nums">
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] tabular-nums">
                           <SlidersHorizontal
-                            className="h-3.5 w-3.5 text-[var(--color-ink-secondary)] shrink-0"
+                            className="h-4 w-4 text-[var(--color-ink-secondary)] shrink-0"
                             strokeWidth={1.5}
                           />
                           {turn.patchSummary.map((item) => (
                             <span key={item.label} className="font-mono">
-                              <span className="text-[var(--color-ink-muted)]">{item.label} </span>
+                              <span className="text-[var(--color-ink-secondary)]">{item.label} </span>
                               <span className="font-semibold text-[var(--color-ink-primary)]">{item.value}</span>
                             </span>
                           ))}
@@ -452,7 +493,7 @@ export function AssistantPanel({
                           type="button"
                           onClick={() => handleApplyPatchFromTurn(turn.id, turn.configPatch!, false)}
                           className={cn(
-                            'w-full h-8 text-[12px] font-medium inline-flex items-center justify-center gap-1.5',
+                            'w-full h-9 text-[13px] font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer',
                             turn.appliedPatch ? 'zurich-btn-secondary text-[var(--color-success)]' : 'zurich-btn-primary'
                           )}
                         >
@@ -466,8 +507,8 @@ export function AssistantPanel({
               )}
 
               {busy && (
-                <div className="flex items-center gap-2 text-[13px] text-[var(--color-ink-muted)]">
-                  <Loader2 className="h-4 w-4 animate-spin text-[var(--color-accent)]" strokeWidth={1.5} />
+                <div className="flex items-center gap-2 text-[13px] text-[var(--color-ink-secondary)]">
+                  <Loader2 className="h-4 w-4 animate-spin text-[var(--color-assistant-cta)]" strokeWidth={1.6} />
                   <span>Thinking…</span>
                 </div>
               )}
@@ -478,7 +519,7 @@ export function AssistantPanel({
         {/* Bottom Docked Chat Composer */}
         <form
           onSubmit={handleSubmit}
-          className="border-t border-[var(--color-hairline)] p-4 bg-[var(--color-surface)] shrink-0 space-y-2.5"
+          className="border-t border-[var(--color-hairline)] p-4 bg-[var(--color-surface)] shrink-0 space-y-3"
         >
           <textarea
             ref={textareaRef}
@@ -486,20 +527,19 @@ export function AssistantPanel({
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder='Ask QE physics, search TiO2 / mp-149, or type "bands ecutwfc=60"...'
-            className="zurich-field w-full px-3 py-2 text-[13px] leading-relaxed resize-none placeholder:text-[var(--color-ink-muted)]"
+            placeholder="Ask DeepSeek, search TiO2 / mp-149, or set parameters…"
+            className="zurich-field focus:!border-[var(--color-assistant-cta)] w-full px-3.5 py-2.5 text-[14px] leading-relaxed resize-none placeholder:text-[var(--color-ink-muted)]"
           />
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] text-[var(--color-ink-muted)]">Enter to send</span>
+          <div className="flex items-center justify-end">
             <button
               type="submit"
               disabled={busy || !input.trim()}
-              className="zurich-btn-primary h-8 px-3.5 text-[12px] font-semibold inline-flex items-center gap-1.5"
+              className="zurich-btn-assistant h-9 px-4 text-[13px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
             >
               {busy ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.5} />
+                <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.6} />
               ) : (
-                <ArrowUp className="h-3.5 w-3.5" strokeWidth={1.7} />
+                <ArrowUp className="h-4 w-4" strokeWidth={1.8} />
               )}
               <span>Send</span>
             </button>
